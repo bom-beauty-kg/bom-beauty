@@ -132,7 +132,7 @@ Start from `infra/.env.example`: the whole file, with production values. Generat
 | `MEDIA_UPSTREAM`                                                       | `bom-public.fsn1.your-objectstorage.com`                                                              |
 | `BACKUP_S3_*`                                                          | the `hel1` endpoint, region and its own key pair                                                      |
 | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_MEDIA_URL` | `https://bom-beauty.com`, `https://api.bom-beauty.com/v1`, `https://media.bom-beauty.com`             |
-| `GHCR_OWNER`                                                           | the GitHub user or organisation that owns the repository                                              |
+| `GHCR_OWNER`                                                           | the GitHub user or organisation that owns the repository, in lowercase                                |
 | `INDEXNOW_KEY`                                                         | 32 random hex characters                                                                              |
 | `SEED_OWNER_*`                                                         | leave empty: the owner account is created with the CLI (§3)                                           |
 | `FINIK_ENV`                                                            | `prod` (empty = online payment off). **Never `mock`**: the API refuses to start with it in production |
@@ -152,7 +152,8 @@ Repository → Settings:
   `ADMIN_URL=https://admin.bom-beauty.com`, `UPLOAD_ORIGIN=https://bom-private.fsn1.your-objectstorage.com`,
   `DEPLOY_HOST=<server IP>`, `DEPLOY_USER=deploy`.
 - **Secrets**: `DEPLOY_SSH_KEY` (private key of a pair made for deploys only), `DEPLOY_KNOWN_HOSTS`
-  (`ssh-keyscan <server IP>`), `GHCR_READ_TOKEN` (a token with `read:packages`, used by the server to pull images).
+  (`ssh-keyscan <server IP>`). The server pulls images with the deploy job's own token and logs out of GHCR afterwards,
+  so no personal token is needed.
 - **Environments**: `production` (add required reviewers if deploys should wait for approval).
 
 ## 3. First deploy

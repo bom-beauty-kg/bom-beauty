@@ -3,7 +3,8 @@
 # redeploy any commit of main.
 #
 # Repository variables: SITE_URL, API_URL, MEDIA_URL, ADMIN_URL, UPLOAD_ORIGIN, DEPLOY_HOST, DEPLOY_USER.
-# Repository secrets: DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, GHCR_READ_TOKEN (read:packages, used by the server).
+# Repository secrets: DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS. The server pulls with the job's own GITHUB_TOKEN, so no
+# deploy depends on a person's token.
 name: Deploy
 
 on:
@@ -24,9 +25,6 @@ concurrency:
 permissions:
   contents: read
   packages: write
-
-env:
-  REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
   images:
@@ -54,7 +52,10 @@ jobs:
           ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.sha }}
 
       - id: ref
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # Image names must be lowercase; the owner's GitHub name may not be.
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -70,8 +71,8 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ matrix.name }}:${{ steps.ref.outputs.sha }}
-            ${{ env.REGISTRY }}/${{ matrix.name }}:latest
+            ${{ steps.ref.outputs.registry }}/${{ matrix.name }}:${{ steps.ref.outputs.sha }}
+            ${{ steps.ref.outputs.registry }}/${{ matrix.name }}:latest
           # Public URLs are inlined into the site and admin bundles (and their CSPs) at build time.
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ vars.SITE_URL }}
@@ -117,14 +118,23 @@ jobs:
       # and is replaced only in "Restart services". A failed backup or migration stops here with the old release up.
       - name: Pull images
         env:
-          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ssh "$DEPLOY_TARGET" TAG="$TAG" GHCR_READ_TOKEN="$GHCR_READ_TOKEN" GHCR_USER="${{ github.repository_owner }}" \
-            'bash -s' <<'SCRIPT'
+          ssh "$DEPLOY_TARGET" TAG="$TAG" GHCR_TOKEN="$GHCR_TOKEN" GHCR_USER="${{ github.actor }}" \
+            OWNER="${GITHUB_REPOSITORY_OWNER,,}" 'bash -s' <<'SCRIPT'
           set -euo pipefail
           cd /opt/bom
-          echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
-          IMAGE_TAG="$TAG" docker compose -f docker-compose.prod.yml pull --quiet
+          export IMAGE_TAG="$TAG"
+          # After the repository moves to another owner, .env still names the old one (docs/DEPLOY.md §2.5).
+          images=$(docker compose -f docker-compose.prod.yml config --images </dev/null)
+          case "$images" in
+            *"ghcr.io/$OWNER/bom-api:"*) ;;
+            *) echo "Set GHCR_OWNER=$OWNER in /opt/bom/.env, then run Deploy again"; exit 1 ;;
+          esac
+          # The job's token dies with the job: log out, or the stale login would block later anonymous pulls.
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+          docker compose -f docker-compose.prod.yml pull --quiet </dev/null
           SCRIPT
 
       - name: Migrate database (backup first when migrations are pending)
