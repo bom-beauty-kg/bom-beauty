@@ -283,6 +283,11 @@ developer. Runbook: `HANDOVER.md`; client guide: `OWNER-GUIDE.md`; developer gui
 - [x] `GHCR_OWNER` changed on the server, Deploy green from the organisation (2026-12-02)
 - [x] GitHub: client invited as organisation owner; Dependabot, secret scanning with push protection, `main` rule
 - [x] Organisation packages public (2026-12-02; the organisation now allows public packages)
-- [ ] The unused `GHCR_READ_TOKEN` secret and the token behind it removed
-- [ ] Telegram, Bunny, Hetzner, Cloudflare moved (`HANDOVER.md` §4)
+- [x] The unused `GHCR_READ_TOKEN` secret and the token behind it removed (2026-12-02)
+- [x] Cloudflare: account «Bom Beauty» with the domain and an identical zone (2026-12-02, way C); client invited as
+      Super Administrator. The move caused about 3 minutes of downtime (13:12 to 13:15 Bishkek): the registry switched to
+      the new nameservers before the new zone was active
+- [x] New Origin CA certificate from the «Bom Beauty» account on the server (2026-12-02; key and CSR made on the server,
+      valid until 2041-11-28); the old pair kept as `origin*.pem.old`
+- [ ] Telegram, Bunny, Hetzner moved (`HANDOVER.md` §4)
 - [ ] Acceptance checklist signed (§7), secrets rotated (§6), developer access removed (§8)

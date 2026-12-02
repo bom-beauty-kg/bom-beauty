@@ -124,6 +124,10 @@ card then goes into the organisation → Settings → Billing and licensing → 
 for the shop (account switcher → Create Account), moves the domain and the zone into it as in way B steps 2 to 5 (both
 sides are the developer's, so nobody waits for the client), then invites the client as **Super Administrator**. The
 client accepts from the email, signs in (Google works) and adds the card under Billing before the renewal on 18 October.
+Done on 2026-12-02. Lesson: the registry switches to the new zone's nameservers the moment the move is accepted, while
+the new zone is still pending, so public resolvers hand out the server's own address and every visitor is refused until
+Cloudflare activates the zone. Press «Check nameservers now» right after accepting; it took 61 seconds here, about
+3 minutes of downtime in all. Do it at night.
 
 **Way B: the account holds other projects.** The domain and the zone move to a new account.
 
