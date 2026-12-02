@@ -1,7 +1,7 @@
 # Bom Beauty
 
-[![CI](https://github.com/dastan0017/bom-beauty/actions/workflows/ci.yml/badge.svg)](https://github.com/dastan0017/bom-beauty/actions/workflows/ci.yml)
-[![Deploy](https://github.com/dastan0017/bom-beauty/actions/workflows/deploy.yml/badge.svg)](https://github.com/dastan0017/bom-beauty/actions/workflows/deploy.yml)
+[![CI](https://github.com/bom-beauty-kg/bom-beauty/actions/workflows/ci.yml/badge.svg)](https://github.com/bom-beauty-kg/bom-beauty/actions/workflows/ci.yml)
+[![Deploy](https://github.com/bom-beauty-kg/bom-beauty/actions/workflows/deploy.yml/badge.svg)](https://github.com/bom-beauty-kg/bom-beauty/actions/workflows/deploy.yml)
 
 Online shop and owner admin for **Bom Beauty**, a Korean professional skincare shop in Kyrgyzstan.
 
@@ -150,4 +150,7 @@ The end-to-end flows create real orders and leads in the dev database. Before th
 - [docs/DEPLOY.md](docs/DEPLOY.md): production setup and operations
 - [docs/TASKS.md](docs/TASKS.md): milestones
 - [docs/HANDOFF.md](docs/HANDOFF.md): what the owner provides (in Russian)
+- [docs/OWNER-GUIDE.md](docs/OWNER-GUIDE.md): accounts, payments and everyday use for the owner (in Russian)
+- [docs/HANDOVER.md](docs/HANDOVER.md): moving the accounts to the owner, step by step
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to continue the work
 - [docs/finik/SPEC.md](docs/finik/SPEC.md): online payment through Finik

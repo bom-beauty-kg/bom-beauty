@@ -1,7 +1,7 @@
 # Deploy and operations
 
 How Bom Beauty runs in production, how to set it up the first time, and how to operate it. Architecture background is
-in `ARCHITECTURE.md` §3, §8, §12; what the owner has to provide is in `HANDOFF.md` §4.
+in `ARCHITECTURE.md` §3, §8, §12; what the owner has to provide is in `HANDOFF.md` §4; moving the accounts to the owner is in `HANDOVER.md`.
 
 ## 1. Shape
 

@@ -268,3 +268,21 @@ Requests from Нурайым after adding the first variants, plus the admin che
       longer query has no full match (D53)
 - [x] Search loader on the catalog and the programs list: a spinner in place of the magnifier and faded results from
       the first key until the new results are shown
+
+## M14 Handover to the client (2026-12-01)
+
+Request: the client gets full access to everything, pays every service with the client's own card and can continue with any
+developer. Runbook: `HANDOVER.md`; client guide: `OWNER-GUIDE.md`; developer guide: `../CONTRIBUTING.md`.
+
+- [x] Guides: transfer runbook with card, access, secrets and acceptance checklists; client guide in Russian; developer
+      guide
+- [x] Deploy without a personal token: the server pulls images with the job's own token; image names are lowercased; a
+      clear message when `GHCR_OWNER` does not match the repository's owner
+- [x] Deploy green with the new workflow (2026-12-01)
+- [x] Repository moved to the organisation `bom-beauty-kg`; secrets, variables and the environment came along
+- [x] `GHCR_OWNER` changed on the server, Deploy green from the organisation (2026-12-02)
+- [x] GitHub: client invited as organisation owner; Dependabot, secret scanning with push protection, `main` rule
+- [x] Organisation packages public (2026-12-02; the organisation now allows public packages)
+- [ ] The unused `GHCR_READ_TOKEN` secret and the token behind it removed
+- [ ] Telegram, Bunny, Hetzner, Cloudflare moved (`HANDOVER.md` §4)
+- [ ] Acceptance checklist signed (§7), secrets rotated (§6), developer access removed (§8)
