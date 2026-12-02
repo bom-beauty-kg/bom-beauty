@@ -19,6 +19,7 @@ import type { Env } from '../config/env';
 import { ENV } from '../config/env.module';
 import { ContentService } from '../content/content.service';
 import type { Prisma } from '../generated/prisma/client';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RevalidateService, SITE_TAGS } from '../revalidate/revalidate.service';
@@ -37,6 +38,14 @@ function fieldErrors(error: z.ZodError, prefix: string): ApiException {
     fields[path] ??= issue.message;
   }
   return new ApiException('validation_failed', HttpStatus.BAD_REQUEST, 'Проверьте поля формы', fields);
+}
+
+/** Video ids a stored block points at. It may predate today's schema, so no field is assumed to exist. */
+function blockVideoIds(key: ContentKey, data: unknown): string[] {
+  if (!data || typeof data !== 'object') return [];
+  const field = key === 'home' ? 'greetingVideoId' : key === 'wholesale' ? 'videoId' : null;
+  const value = field ? (data as Record<string, unknown>)[field] : null;
+  return typeof value === 'string' && value ? [value] : [];
 }
 
 /** Media, video and product ids a content block points at. */
@@ -72,6 +81,7 @@ export class AdminContentService {
     private readonly settings: SettingsService,
     private readonly users: UsersService,
     private readonly notifications: NotificationsService,
+    private readonly jobs: JobsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -121,6 +131,7 @@ export class AdminContentService {
         'data.featuredProductIds': 'product.not_found',
       });
     }
+    const previous = await this.prisma.contentBlock.findUnique({ where: { key }, select: { data: true } });
     await this.prisma.contentBlock.upsert({
       where: { key },
       create: { key, data: data as Prisma.InputJsonValue, updatedById: actor.userId },
@@ -133,6 +144,9 @@ export class AdminContentService {
       entityId: key,
       action: 'update',
     });
+    // A video the page no longer shows is deleted, here and in Bunny, unless something else shows it.
+    const dropped = blockVideoIds(key, previous?.data).filter((id) => !refs.videos.includes(id));
+    if (dropped.length) void this.jobs.addSafely('video.release', { videoIds: dropped });
     this.revalidator.revalidate([SITE_TAGS.content, SITE_TAGS.contentKey(key)]);
     return this.getContent(key);
   }

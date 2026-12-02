@@ -326,17 +326,24 @@ export function PdfSlot({
   );
 }
 
-/** Video slot: TUS upload to Bunny with progress, then polls Bunny's processing until ready. */
+/**
+ * Video slot: TUS upload to Bunny with progress, then polls Bunny's processing until ready. Free encoding takes
+ * 10–20 minutes: while the editor still has unsaved changes the slot asks to save first, because the video is attached
+ * only on save; after that the page can be closed and the server finishes the job (webhook and video.sync).
+ */
 export function VideoSlot({
   video,
   hint,
   title,
+  unsaved = false,
   onChange,
   onRemove,
 }: {
   video: AdminVideo | null;
   hint: string;
   title: string;
+  /** The editor has unsaved changes (the new video is not attached yet). */
+  unsaved?: boolean;
   onChange: (video: AdminVideo) => void;
   onRemove: () => void;
 }) {
@@ -394,7 +401,9 @@ export function VideoSlot({
           </span>
         ) : null}
         {current.status !== 'ready' && current.status !== 'failed' && (
-          <span className="text-[13px] leading-normal text-muted">{copy.media.videoProcessing}</span>
+          <span className="text-[13px] leading-normal text-muted" role="status">
+            {unsaved ? copy.media.videoSaveFirst : copy.media.videoProcessing}
+          </span>
         )}
         <label className="mt-auto flex h-[42px] cursor-pointer items-center justify-center rounded-control border border-input text-sm font-semibold hover:border-input-hover">
           {copy.media.replace}

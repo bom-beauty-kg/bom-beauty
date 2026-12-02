@@ -13,13 +13,15 @@ import { errorText } from '@/lib/format';
 // Fits the ~930 px content column at 1280 px; narrower screens scroll the table.
 const COLUMNS = 'minmax(230px,2.4fr) .5fr .8fr .9fr .9fr .6fr 104px';
 
-function StatusChip({ tone, children }: { tone: 'green' | 'grey'; children: string }) {
+function StatusChip({ tone, children }: { tone: 'green' | 'grey' | 'red'; children: string }) {
   return (
     <span
       className={
         tone === 'green'
-          ? 'inline-flex h-7 items-center gap-1.5 rounded-full bg-green-soft px-2.5 text-[13px] font-semibold text-green'
-          : 'inline-flex h-7 items-center rounded-full bg-subtle px-2.5 text-[13px] font-semibold text-muted'
+          ? 'inline-flex h-7 items-center gap-1.5 rounded-full bg-green-soft px-2.5 text-[13px] font-semibold whitespace-nowrap text-green'
+          : tone === 'red'
+            ? 'inline-flex h-7 items-center rounded-full bg-red-soft px-2.5 text-[13px] font-semibold whitespace-nowrap text-red'
+            : 'inline-flex h-7 items-center rounded-full bg-subtle px-2.5 text-[13px] font-semibold whitespace-nowrap text-muted'
       }
     >
       {tone === 'green' && <span className="size-1.5 rounded-full bg-green-dot" />}
@@ -31,6 +33,8 @@ function StatusChip({ tone, children }: { tone: 'green' | 'grey'; children: stri
 const videoChip = (row: AdminProgramRow) =>
   row.videoStatus === 'ready' ? (
     <StatusChip tone="green">{copy.media.uploaded}</StatusChip>
+  ) : row.videoStatus === 'failed' ? (
+    <StatusChip tone="red">{copy.media.videoFailed}</StatusChip>
   ) : row.videoStatus ? (
     <StatusChip tone="grey">{copy.media.processing}</StatusChip>
   ) : (

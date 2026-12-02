@@ -15,6 +15,8 @@ const TUS_WINDOW_S = 2 * 3600;
 /** `video.sync` polls every 30 s for up to an hour. */
 const SYNC_DELAY_MS = 30_000;
 const SYNC_MAX_ATTEMPTS = 120;
+/** An unsaved upload is kept this long, so an editor that is still open can save it. */
+const UNUSED_GRACE_MS = 24 * 3600 * 1000;
 
 /** Bunny Stream videos (docs/ARCHITECTURE.md §7.6). Uploads go browser → Bunny over TUS, never through us. */
 @Injectable()
@@ -93,6 +95,26 @@ export class VideosService {
     return toAdminVideo(video);
   }
 
+  /** Whether a program, a product or a page (home greeting, wholesale) still shows the video. */
+  private async inUse(id: string): Promise<boolean> {
+    const [programs, products, blocks] = await Promise.all([
+      this.prisma.program.count({ where: { videoId: id } }),
+      this.prisma.product.count({ where: { videoId: id } }),
+      this.prisma.contentBlock.findMany({ select: { data: true } }),
+    ]);
+    return programs > 0 || products > 0 || blocks.some((block) => JSON.stringify(block.data).includes(id));
+  }
+
+  /** Deletes the row, then the file in Bunny. A Bunny failure is only logged: nothing points at the file any more. */
+  private async destroy(id: string, video: { externalId: string; libraryId: string }): Promise<void> {
+    await this.prisma.video.delete({ where: { id } });
+    try {
+      await this.bunny(`/library/${video.libraryId}/videos/${video.externalId}`, { method: 'DELETE' });
+    } catch (error) {
+      this.logger.warn(`Bunny delete failed for ${video.externalId}: ${String(error)}`);
+    }
+  }
+
   /** 409 while a program, a product or a page uses it. */
   async remove(id: string): Promise<void> {
     const video = await this.prisma.video.findUnique({
@@ -100,21 +122,45 @@ export class VideosService {
       select: { externalId: true, libraryId: true },
     });
     if (!video) throw notFound('Видео не найдено');
-    const programs = await this.prisma.program.count({ where: { videoId: id } });
-    const products = await this.prisma.product.count({ where: { videoId: id } });
-    const blocks = await this.prisma.contentBlock.findMany({ select: { data: true } });
-    const inContent = blocks.some((block) => JSON.stringify(block.data).includes(id));
-    if (programs || products || inContent) {
+    if (await this.inUse(id)) {
       throw new ApiException('conflict', HttpStatus.CONFLICT, 'Видео используется на сайте', {
         id: 'video.in_use',
       });
     }
-    await this.prisma.video.delete({ where: { id } });
-    try {
-      await this.bunny(`/library/${video.libraryId}/videos/${video.externalId}`, { method: 'DELETE' });
-    } catch (error) {
-      this.logger.warn(`Bunny delete failed for ${video.externalId}: ${String(error)}`);
+    await this.destroy(id, video);
+  }
+
+  /**
+   * `video.release`: an editor removed or replaced these videos (or deleted what showed them). Each one nothing shows
+   * any more is deleted here and in Bunny, so it stops costing storage; one still used elsewhere stays.
+   */
+  async release(ids: string[]): Promise<number> {
+    let removed = 0;
+    for (const id of new Set(ids)) {
+      const video = await this.prisma.video.findUnique({
+        where: { id },
+        select: { externalId: true, libraryId: true },
+      });
+      if (!video || (await this.inUse(id))) continue;
+      await this.destroy(id, video);
+      removed += 1;
     }
+    if (removed) this.logger.log(`Deleted ${removed} unused videos`);
+    return removed;
+  }
+
+  /** `videos.cleanup` (hourly): uploads never saved to a program, a product or a page, once they are a day old. */
+  async cleanupUnused(now = new Date()): Promise<number> {
+    const stale = await this.prisma.video.findMany({
+      where: {
+        createdAt: { lt: new Date(now.getTime() - UNUSED_GRACE_MS) },
+        programs: { none: {} },
+        products: { none: {} },
+      },
+      select: { id: true },
+      take: 200,
+    });
+    return this.release(stale.map((video) => video.id));
   }
 
   /** Webhook payloads are unsigned: they only trigger a status fetch. */

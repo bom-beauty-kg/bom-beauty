@@ -434,6 +434,7 @@ function ProductForm({
               video={form.videoId ? video : null}
               hint={copy.product.videoHint}
               title={form.name.trim() || copy.product.new}
+              unsaved={dirty}
               onChange={(uploaded) => {
                 setVideo(uploaded);
                 set('videoId', uploaded.id);

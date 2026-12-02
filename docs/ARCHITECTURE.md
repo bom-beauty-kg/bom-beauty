@@ -332,6 +332,13 @@ keep sharp's memory flat. Presigned uploads never completed within an hour are r
    a polling `video.sync` job update status, duration, dimensions, thumbnail, HLS and MP4 URLs.
 4. The video is attached to a program, a product (D42), the home greeting or the wholesale page; the site shows it
    once `ready`, and a video in use cannot be deleted.
+5. Bunny's free encoding queue takes about 10–20 minutes. The video is attached only when the editor is saved, so the
+   slot says «Нажмите «Сохранить»…» while the editor has unsaved changes and «страницу можно закрыть» after that: the
+   webhook and `video.sync` finish the job without the admin open. The programs list shows «Обрабатываем…» or
+   «Ошибка видео». Premium encoding (paid, per minute) would make videos playable at once; it is a library setting.
+6. A video stops costing storage once nothing shows it: a save that removes or replaces it, or deleting its program or
+   product, queues `video.release`, which deletes the row and the Bunny file unless another program, product or page
+   still uses it. Uploads never saved anywhere go after a day (`videos.cleanup`, hourly).
 
 Bunny library settings (M7 checklist): MP4 fallback on (720p, the `<video>` fallback where HLS is not native), webhook
 URL `https://api.bom-beauty.com/v1/webhooks/bunny`. Without `BUNNY_*` keys the upload answers 503 `video.not_configured`.

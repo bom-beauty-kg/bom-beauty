@@ -360,17 +360,19 @@ program create, update, publish toggle and delete also enqueue `indexnow.submit`
 
 ## 8. Background jobs (BullMQ)
 
-| Job                | Trigger                                                | Payload                | Retries               | Notes                                                                              |
-| ------------------ | ------------------------------------------------------ | ---------------------- | --------------------- | ---------------------------------------------------------------------------------- |
-| `media.process`    | media complete                                         | `{ mediaId }`          | 3, exp. backoff       | images: variants, blur, metadata strip, HEIC fallback; PDFs: validate and publish  |
-| `video.sync`       | video created, webhook, then every 30 s until terminal | `{ videoId, attempt }` | up to 1 h (120 polls) | reads Bunny status, duration, dimensions, URLs                                     |
-| `notify.telegram`  | order created (leads if enabled), payment events       | `NotifyTarget`         | 5, exp. backoff       | falls back to `notify.email`; payment messages carry a `wa.me` button              |
-| `notify.email`     | Telegram failure or email enabled                      | `NotifyTarget`         | 5                     | SMTP (Mailpit in dev)                                                              |
-| `payments.expire`  | every 5 min (Asia/Bishkek)                             |                        | 1                     | expires links 10 min after their end; online orders left unpaid → one «не оплачен» |
-| `uploads.cleanup`  | hourly                                                 |                        | 1                     | removes expired pending media                                                      |
-| `sessions.cleanup` | daily                                                  |                        | 1                     | removes expired sessions                                                           |
-| `web.revalidate`   | catalog/content/settings mutation                      | `{ tags }`             | 8, exp. backoff       | one job per mutation with all its tags                                             |
-| `indexnow.submit`  | program/product create, update, publish, delete        | `{ paths }`            | 3                     | production with `INDEXNOW_KEY`, 60 s delay                                         |
+| Job                | Trigger                                                                                            | Payload                | Retries               | Notes                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ---------------------- | --------------------- | ---------------------------------------------------------------------------------- |
+| `media.process`    | media complete                                                                                     | `{ mediaId }`          | 3, exp. backoff       | images: variants, blur, metadata strip, HEIC fallback; PDFs: validate and publish  |
+| `video.sync`       | video created, webhook, then every 30 s until terminal                                             | `{ videoId, attempt }` | up to 1 h (120 polls) | reads Bunny status, duration, dimensions, URLs                                     |
+| `video.release`    | a program, product, home or wholesale save drops or replaces a video; a program or product deleted | `{ videoIds }`         | 3, exponential        | deletes each video nothing shows any more, row and Bunny file                      |
+| `notify.telegram`  | order created (leads if enabled), payment events                                                   | `NotifyTarget`         | 5, exp. backoff       | falls back to `notify.email`; payment messages carry a `wa.me` button              |
+| `notify.email`     | Telegram failure or email enabled                                                                  | `NotifyTarget`         | 5                     | SMTP (Mailpit in dev)                                                              |
+| `payments.expire`  | every 5 min (Asia/Bishkek)                                                                         |                        | 1                     | expires links 10 min after their end; online orders left unpaid → one «не оплачен» |
+| `uploads.cleanup`  | hourly                                                                                             |                        | 1                     | removes expired pending media                                                      |
+| `videos.cleanup`   | hourly                                                                                             |                        | 1                     | deletes videos never saved anywhere, once a day old (row and Bunny file)           |
+| `sessions.cleanup` | daily                                                                                              |                        | 1                     | removes expired sessions                                                           |
+| `web.revalidate`   | catalog/content/settings mutation                                                                  | `{ tags }`             | 8, exp. backoff       | one job per mutation with all its tags                                             |
+| `indexnow.submit`  | program/product create, update, publish, delete                                                    | `{ paths }`            | 3                     | production with `INDEXNOW_KEY`, 60 s delay                                         |
 
 `NotifyTarget`: `{ entity: 'order', id, event?: 'created' | 'unpaid' }` · `{ entity: 'lead', id }` ·
 `{ entity: 'payment', id, event: 'paid' | 'review' | 'check_paid', reason?: 'amount' | 'double' | 'cancelled' | 'deleted' | 'account' }` ·

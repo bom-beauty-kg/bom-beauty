@@ -300,4 +300,59 @@ describe('jobs: notifications, maintenance, Bunny video', () => {
       mp4Url: 'https://vz-test.b-cdn.net/guid-1/play_720p.mp4',
     });
   });
+
+  it('deletes a video from Bunny once nothing shows it, and never-saved uploads after a day', async () => {
+    const calls = interceptHosts(['video.bunnycdn.com'], () => Response.json({ success: true }));
+    const video = (guid: string, createdAt = new Date()) =>
+      ctx.prisma.video.create({
+        data: { libraryId: '777', externalId: guid, status: 'ready', title: guid, createdAt },
+      });
+    const gone = async (id: string) => {
+      for (let i = 0; i < 100; i += 1) {
+        if (!(await ctx.prisma.video.findUnique({ where: { id } }))) return true;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return false;
+    };
+    const home = await request<{ data: Record<string, unknown> }>(ctx.url('/v1/admin/content/home'), {
+      headers: owner.read,
+    });
+    const putHome = (greetingVideoId: string | null) =>
+      request(ctx.url('/v1/admin/content/home'), {
+        method: 'PUT',
+        headers: owner.write,
+        json: { data: { ...home.body.data, greetingVideoId } },
+      });
+
+    // Replacing the home greeting deletes the old video, here and in Bunny; the new one stays.
+    const first = await video(`guid-${randomUUID()}`);
+    const second = await video(`guid-${randomUUID()}`);
+    expect((await putHome(first.id)).status).toBe(200);
+    expect((await putHome(second.id)).status).toBe(200);
+    expect(await gone(first.id)).toBe(true);
+    expect(calls).toContainEqual({
+      url: `https://video.bunnycdn.com/library/777/videos/${first.externalId}`,
+      body: null,
+    });
+    expect(await ctx.prisma.video.findUnique({ where: { id: second.id } })).not.toBeNull();
+
+    // A video still shown somewhere is never deleted.
+    const videos = ctx.app.get(VideosService);
+    expect(await videos.release([second.id])).toBe(0);
+
+    // Uploads never saved anywhere go after a day; a fresh one and a used one stay.
+    const stale = await video(`guid-${randomUUID()}`, new Date(Date.now() - 25 * 3600 * 1000));
+    const fresh = await video(`guid-${randomUUID()}`);
+    await ctx.prisma.video.update({
+      where: { id: second.id },
+      data: { createdAt: new Date(Date.now() - 48 * 3600 * 1000) },
+    });
+    expect(await videos.cleanupUnused()).toBe(1);
+    expect(await ctx.prisma.video.findUnique({ where: { id: stale.id } })).toBeNull();
+    expect(await ctx.prisma.video.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+    expect(await ctx.prisma.video.findUnique({ where: { id: second.id } })).not.toBeNull();
+
+    expect((await putHome(null)).status).toBe(200);
+    expect(await gone(second.id)).toBe(true);
+  });
 });

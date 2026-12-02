@@ -291,3 +291,15 @@ developer. Runbook: `HANDOVER.md`; client guide: `OWNER-GUIDE.md`; developer gui
       valid until 2041-11-28); the old pair kept as `origin*.pem.old`
 - [ ] Telegram, Bunny, Hetzner moved (`HANDOVER.md` §4)
 - [ ] Acceptance checklist signed (§7), secrets rotated (§6), developer access removed (§8)
+
+## M15 Video upload clarity (2026-12-02)
+
+After the move to the owner's Bunny account a test upload looked stuck: free encoding takes 10–20 minutes, and the first
+upload was never saved to its program.
+
+- [x] Admin video slot: «Нажмите «Сохранить»…» while the editor has unsaved changes, then «Bunny готовит видео, обычно
+      10–20 минут. Страницу можно закрыть…» (program, product, home texts, wholesale)
+- [x] Programs list: «Ошибка видео» for a failed video instead of «Обрабатываем…» forever
+- [x] A removed or replaced video is deleted in Bunny too (`video.release`); never-saved uploads after a day
+      (`videos.cleanup`)
+- [ ] Audit log for video uploads and deletions (`POST`/`DELETE /admin/videos` write none today)

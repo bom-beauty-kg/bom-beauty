@@ -478,6 +478,7 @@ function ProgramForm({ program }: { program: AdminProgram | null }) {
               video={form.videoId ? video : null}
               hint={copy.media.videoHint}
               title={form.title || copy.program.new}
+              unsaved={dirty}
               onChange={(uploaded) => {
                 setVideo(uploaded);
                 set('videoId', uploaded.id);

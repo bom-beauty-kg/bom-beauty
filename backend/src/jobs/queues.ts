@@ -29,11 +29,14 @@ export type NotifyTarget =
 export interface JobPayloads {
   'media.process': { mediaId: string };
   'video.sync': { videoId: string; attempt: number };
+  /** An editor dropped or replaced these videos: delete each one nothing shows any more, here and in Bunny. */
+  'video.release': { videoIds: string[] };
   'notify.telegram': NotifyTarget;
   'notify.email': NotifyTarget;
   'web.revalidate': { tags: string[] };
   'indexnow.submit': { paths: string[] };
   'uploads.cleanup': Record<string, never>;
+  'videos.cleanup': Record<string, never>;
   'sessions.cleanup': Record<string, never>;
   'payments.expire': Record<string, never>;
 }
@@ -42,11 +45,13 @@ export type JobName = keyof JobPayloads;
 export const JOB_QUEUE: Record<JobName, QueueName> = {
   'media.process': 'media',
   'video.sync': 'video',
+  'video.release': 'video',
   'notify.telegram': 'notify',
   'notify.email': 'notify',
   'web.revalidate': 'web',
   'indexnow.submit': 'web',
   'uploads.cleanup': 'maintenance',
+  'videos.cleanup': 'maintenance',
   'sessions.cleanup': 'maintenance',
   'payments.expire': 'payments',
 };

@@ -23,6 +23,7 @@ import type { Env } from '../config/env';
 import { ENV } from '../config/env.module';
 import type { Prisma } from '../generated/prisma/client';
 import { offeredVariants } from '../catalog/program-variants';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RevalidateService, SITE_TAGS } from '../revalidate/revalidate.service';
 import type { Actor } from './admin-products.service';
@@ -84,8 +85,14 @@ export class AdminProgramsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly revalidator: RevalidateService,
+    private readonly jobs: JobsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** A video the program no longer shows is deleted, here and in Bunny, unless something else shows it. */
+  private releaseVideo(previous: string | null, next: string | null = null): void {
+    if (previous && previous !== next) void this.jobs.addSafely('video.release', { videoIds: [previous] });
+  }
 
   async list(): Promise<AdminProgramRow[]> {
     const rows = await this.prisma.program.findMany({
@@ -223,7 +230,10 @@ export class AdminProgramsService {
   }
 
   async update(id: string, input: ProgramData, actor: Actor): Promise<AdminProgram> {
-    const current = await this.prisma.program.findUnique({ where: { id }, select: { slug: true } });
+    const current = await this.prisma.program.findUnique({
+      where: { id },
+      select: { slug: true, videoId: true },
+    });
     if (!current) throw notFound('Программа не найдена');
     const slug =
       input.slug && input.slug !== current.slug
@@ -244,6 +254,7 @@ export class AdminProgramsService {
       }),
     ]);
     await redirectSlug(this.prisma, '/programs', current.slug, slug);
+    this.releaseVideo(current.videoId, input.videoId);
     await this.audit.log({
       userId: actor.userId,
       ip: actor.ip,
@@ -280,9 +291,13 @@ export class AdminProgramsService {
 
   /** Orders keep their item title; the program page starts redirecting to the list. */
   async remove(id: string, actor: Actor): Promise<void> {
-    const row = await this.prisma.program.findUnique({ where: { id }, select: { slug: true } });
+    const row = await this.prisma.program.findUnique({
+      where: { id },
+      select: { slug: true, videoId: true },
+    });
     if (!row) throw notFound('Программа не найдена');
     await this.prisma.program.delete({ where: { id } });
+    this.releaseVideo(row.videoId);
     await this.prisma.redirect.upsert({
       where: { fromPath: `/programs/${row.slug}` },
       create: { fromPath: `/programs/${row.slug}`, toPath: '/programs', statusCode: 302 },

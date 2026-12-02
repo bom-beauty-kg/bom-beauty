@@ -341,6 +341,7 @@ function WholesaleForm({ content }: { content: AdminContent }) {
               video={video}
               hint={copy.wholesale.videoHint}
               title={copy.wholesale.video}
+              unsaved={dirty}
               onChange={(uploaded) => {
                 setVideos((list) => [...list, uploaded]);
                 update({ videoId: uploaded.id });

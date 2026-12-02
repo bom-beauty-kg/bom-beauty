@@ -37,8 +37,9 @@ export class VideoProcessor extends WorkerHost {
   constructor(private readonly videos: VideosService) {
     super();
   }
-  async process(job: Job<JobPayloads['video.sync']>): Promise<void> {
-    await this.videos.sync(job.data.videoId, job.data.attempt);
+  async process(job: Job<JobPayloads['video.sync'] | JobPayloads['video.release']>): Promise<void> {
+    if ('videoIds' in job.data) await this.videos.release(job.data.videoIds);
+    else await this.videos.sync(job.data.videoId, job.data.attempt);
   }
   @OnWorkerEvent('failed')
   failed(job: Job | undefined, error: Error) {
@@ -84,11 +85,15 @@ export class WebProcessor extends WorkerHost {
 
 @Processor(QUEUES.maintenance, { concurrency: 1 })
 export class MaintenanceProcessor extends WorkerHost {
-  constructor(private readonly maintenance: MaintenanceService) {
+  constructor(
+    private readonly maintenance: MaintenanceService,
+    private readonly videos: VideosService,
+  ) {
     super();
   }
   async process(job: Job): Promise<void> {
     if (job.name === 'uploads.cleanup') await this.maintenance.uploadsCleanup();
+    if (job.name === 'videos.cleanup') await this.videos.cleanupUnused();
     if (job.name === 'sessions.cleanup') await this.maintenance.sessionsCleanup();
   }
 }

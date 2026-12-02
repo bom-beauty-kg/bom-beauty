@@ -6,11 +6,13 @@ import { JOB_QUEUE, QUEUES, type JobName, type JobPayloads } from './queues';
 const DEFAULTS: Record<JobName, JobsOptions> = {
   'media.process': { attempts: 3, backoff: { type: 'exponential', delay: 5_000 } },
   'video.sync': { attempts: 3, backoff: { type: 'fixed', delay: 30_000 } },
+  'video.release': { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
   'notify.telegram': { attempts: 5, backoff: { type: 'exponential', delay: 10_000 } },
   'notify.email': { attempts: 5, backoff: { type: 'exponential', delay: 30_000 } },
   'web.revalidate': { attempts: 8, backoff: { type: 'exponential', delay: 2_000 } },
   'indexnow.submit': { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },
   'uploads.cleanup': { attempts: 1 },
+  'videos.cleanup': { attempts: 1 },
   'sessions.cleanup': { attempts: 1 },
   'payments.expire': { attempts: 1 },
 };
@@ -64,6 +66,12 @@ export class JobsService {
       'uploads.cleanup',
       { pattern: '17 * * * *', tz: 'Asia/Bishkek' },
       { name: 'uploads.cleanup', data: {}, opts: { removeOnComplete: 100, removeOnFail: 100 } },
+    );
+    // Videos uploaded but never saved to a program, a product or a page (older than a day).
+    await maintenance.upsertJobScheduler(
+      'videos.cleanup',
+      { pattern: '23 * * * *', tz: 'Asia/Bishkek' },
+      { name: 'videos.cleanup', data: {}, opts: { removeOnComplete: 100, removeOnFail: 100 } },
     );
     await maintenance.upsertJobScheduler(
       'sessions.cleanup',

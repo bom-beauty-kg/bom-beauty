@@ -539,6 +539,13 @@ describe('admin: catalog, content, settings, users', () => {
       json: product({ name: 'Тонер с видео', videoId: null }),
     });
     expect(removed.body.video).toBeNull();
+    // Nothing shows it any more: the video is deleted (and, with Bunny keys, its file in Bunny).
+    let left = true;
+    for (let i = 0; i < 100 && left; i += 1) {
+      left = Boolean(await ctx.prisma.video.findUnique({ where: { id: video.id } }));
+      if (left) await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(left).toBe(false);
   });
 
   it('serves the wholesale protocols PDF next to the brand catalog', async () => {

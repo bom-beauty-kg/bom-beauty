@@ -316,6 +316,7 @@ function HomeForm({ content }: { content: AdminContent }) {
               video={video}
               hint={copy.media.videoHint}
               title={copy.texts.greetingVideo}
+              unsaved={dirty}
               onChange={(uploaded) => {
                 setVideos((list) => [...list, uploaded]);
                 update({ greetingVideoId: uploaded.id });

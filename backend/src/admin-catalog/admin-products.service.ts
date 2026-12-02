@@ -27,6 +27,7 @@ import type { Env } from '../config/env';
 import { ENV } from '../config/env.module';
 import type { Prisma } from '../generated/prisma/client';
 import { autoRelatedOf } from '../catalog/related-products';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RevalidateService, SITE_TAGS } from '../revalidate/revalidate.service';
 import { redirectSlug, resolveSlug } from './slugs';
@@ -96,8 +97,15 @@ export class AdminProductsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly revalidator: RevalidateService,
+    private readonly jobs: JobsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** Videos the products no longer show are deleted, here and in Bunny, unless something else shows them. */
+  private releaseVideos(previous: (string | null)[], next: string | null = null): void {
+    const videoIds = previous.filter((id): id is string => Boolean(id) && id !== next);
+    if (videoIds.length) void this.jobs.addSafely('video.release', { videoIds });
+  }
 
   // Categories
 
@@ -391,7 +399,10 @@ export class AdminProductsService {
   }
 
   async update(id: string, input: ProductData, actor: Actor): Promise<AdminProduct> {
-    const current = await this.prisma.product.findUnique({ where: { id }, select: { slug: true } });
+    const current = await this.prisma.product.findUnique({
+      where: { id },
+      select: { slug: true, videoId: true },
+    });
     if (!current) throw notFound('Товар не найден');
     const slug =
       input.slug && input.slug !== current.slug
@@ -417,6 +428,7 @@ export class AdminProductsService {
       }),
     ]);
     await redirectSlug(this.prisma, '/catalog', current.slug, slug);
+    this.releaseVideos([current.videoId], input.videoId);
     await this.audit.log({
       ...this.actorEntry(actor),
       entity: 'product',
@@ -465,7 +477,11 @@ export class AdminProductsService {
   async remove(id: string, actor: Actor): Promise<void> {
     const row = await this.prisma.product.findUnique({
       where: { id },
-      select: { slug: true, programItems: { select: { program: { select: { slug: true } } } } },
+      select: {
+        slug: true,
+        videoId: true,
+        programItems: { select: { program: { select: { slug: true } } } },
+      },
     });
     if (!row) throw notFound('Товар не найден');
     const programs = row.programItems.map((item) => item.program.slug);
@@ -474,6 +490,7 @@ export class AdminProductsService {
       await tx.product.delete({ where: { id } });
       await this.unfeature(tx, [id]);
     });
+    this.releaseVideos([row.videoId]);
     await this.audit.log({
       ...this.actorEntry(actor),
       entity: 'product',
@@ -500,7 +517,12 @@ export class AdminProductsService {
   async bulk(input: ProductBulkInput, actor: Actor): Promise<ProductBulkResult> {
     const rows = await this.prisma.product.findMany({
       where: { id: { in: [...new Set(input.ids)] } },
-      select: { id: true, slug: true, programItems: { select: { program: { select: { slug: true } } } } },
+      select: {
+        id: true,
+        slug: true,
+        videoId: true,
+        programItems: { select: { program: { select: { slug: true } } } },
+      },
     });
     if (!rows.length) return { count: 0 };
     const ids = rows.map((row) => row.id);
@@ -513,6 +535,7 @@ export class AdminProductsService {
           await tx.product.deleteMany({ where });
           await this.unfeature(tx, ids);
         });
+        this.releaseVideos(rows.map((row) => row.videoId));
         break;
       case 'category':
         if (!input.categoryId || !(await this.prisma.category.count({ where: { id: input.categoryId } }))) {
