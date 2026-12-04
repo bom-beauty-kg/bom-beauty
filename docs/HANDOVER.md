@@ -55,17 +55,18 @@ makes new ones anyway.
 
 Who pays after the handover is always the client.
 
-| Service                              | Cost (check the bill)                   | Today                                         | Target                                     |
-| ------------------------------------ | --------------------------------------- | --------------------------------------------- | ------------------------------------------ |
-| Domain `bom-beauty.com` (Cloudflare) | about 11 $ a year, renews 18 October    | developer's account, registrant is the client | client's Cloudflare account, auto-renew on |
-| Cloudflare DNS and protection        | free plan                               | developer's account                           | client is Super Administrator              |
-| Hetzner server and Object Storage    | about 12 $ a month                      | developer's project                           | client's project                           |
-| Bunny Stream (videos)                | from 1 $ a month, prepaid balance       | developer's trial                             | new library in the client's account        |
-| GitHub repository, CI, images        | 0 $ while the repository is public      | developer's personal account                  | client's organisation                      |
-| Telegram bot and order group         | free                                    | developer                                     | client                                     |
-| Finik (online payment)               | commission per payment, no card to link | **already the client's**                      | new key pair when the developer leaves     |
-| Admin owner account                  | free                                    | developer's login                             | client's login                             |
-| Umami statistics                     | free (on the same server)               | developer's login                             | client's login                             |
+| Service                               | Cost (check the bill)                   | Today                                         | Target                                     |
+| ------------------------------------- | --------------------------------------- | --------------------------------------------- | ------------------------------------------ |
+| Domain `bom-beauty.com` (Cloudflare)  | about 11 $ a year, renews 18 October    | developer's account, registrant is the client | client's Cloudflare account, auto-renew on |
+| Cloudflare DNS and protection         | free plan                               | developer's account                           | client is Super Administrator              |
+| Hetzner server (CX23)                 | about 6-7 $ a month                     | developer's project                           | client's project                           |
+| Cloudflare R2 (photos, PDFs, backups) | 0 $ under 10 GB, then 0.015 $ per GB    | client's Cloudflare account (M16)             | same                                       |
+| Bunny Stream (videos)                 | from 1 $ a month, prepaid balance       | developer's trial                             | new library in the client's account        |
+| GitHub repository, CI, images         | 0 $ while the repository is public      | developer's personal account                  | client's organisation                      |
+| Telegram bot and order group          | free                                    | developer                                     | client                                     |
+| Finik (online payment)                | commission per payment, no card to link | **already the client's**                      | new key pair when the developer leaves     |
+| Admin owner account                   | free                                    | developer's login                             | client's login                             |
+| Umami statistics                      | free (on the same server)               | developer's login                             | client's login                             |
 
 ## 4. Steps
 
@@ -146,28 +147,20 @@ Afterwards, both ways: delete the API token `bom-beauty-deploy` from the develop
 ### 4.3 Hetzner
 
 Hetzner has no documented way to change the owner of a project, and the owner is the one invoiced. Servers and primary
-IPs can move to a project of another account; firewalls must be created again; **buckets cannot move** and are copied.
+IPs can move to a project of another account; firewalls must be created again. Since M16 (2026-12) the files are in
+Cloudflare R2 in the client's Cloudflare account, so only the server moves; the old Hetzner buckets are deleted once
+the R2 switch has run quietly for a week.
 
 1. Client: account at `accounts.hetzner.com` (currency EUR or USD cannot be changed later), verification, two-factor,
    card. Visa, Mastercard, Amex are charged automatically; PayPal is paid by hand each time. Cards behind Apple Pay
    or similar are not accepted. Create a project `Bom Beauty` and invite the developer as **Admin**.
-2. **Buckets** (names are unique worldwide, so use new ones). In the new project create a public and a private bucket in
-   `fsn1` and a backup bucket in `hel1`; set the public-read policy and the CORS rule from DEPLOY §2.3; create two S3
-   key pairs. Copy with `rclone sync` (old `bom-public` → new public, old `bom-private` → new private; the backup
-   bucket too, or keep the old one for 30 days). Do it once ahead of time, then again at the switch.
-3. Switch, with nobody uploading in the admin:
-   - `/opt/bom/.env`: `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_BUCKET`, `S3_PRIVATE_BUCKET`, `MEDIA_UPSTREAM`,
-     `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_S3_BUCKET`;
-   - GitHub variable `UPLOAD_ORIGIN` = `https://<private bucket>.fsn1.your-objectstorage.com`;
-   - last `rclone sync`, then run **Deploy** (the upload address is built into the admin).
-   - Check: old photos load, a new photo uploads, `backup-db` and `backup-buckets` are green.
-4. **Server**: take a snapshot and note the IPv4. Developer: server → three dots → **Transfer to project** → the client's
+2. **Server**: take a snapshot and note the IPv4. Developer: server → three dots → **Transfer to project** → the client's
    project; move the primary IPs if they stayed behind. Create the firewall `bom-web` again (DEPLOY §2.2 step 2) and
    attach it at once. Check that the IPv4 is the same and the site, admin and API answer. With the same IP nothing
    changes in Cloudflare or GitHub. Hetzner may refuse a move from a busy location; try again the next day.
    Hetzner does not say whether the server stays on during the move: do it in the quiet hour.
-5. Client: server backups on if the budget allows; the developer becomes **Member** or **Restricted**.
-6. Developer: after 30 quiet days delete the old buckets, keys and the API token of the old project.
+3. Client: server backups on if the budget allows; the developer becomes **Member** or **Restricted**.
+4. Developer: delete the API token of the old project.
 
 Late payment: the invoice is due within ten days, then reminders, then the server may be locked, for new customers at an
 early stage. Data is not guaranteed to survive a termination, so the card must stay valid.
@@ -256,7 +249,7 @@ folder, the production values in the local `.env`, and any database dump.
 - [ ] Backups and restore drill green before and after (4)
 - [ ] Repository in the client's organisation, Deploy green, `main` protected, alerts on
 - [ ] Domain: auto-renew on, registrant email verified, client's card on file
-- [ ] Hetzner: server, IP, buckets and firewall in the client's project, client's card, first invoice paid
+- [ ] Hetzner: server, IP and firewall in the client's project, client's card, first invoice paid; old buckets deleted
 - [ ] Bunny: client's library, auto-recharge on, a video plays
 - [ ] Telegram: client owns the bot and the group, a test order arrives
 - [ ] Finik: 1 сом check green, money reached the client's account
@@ -273,14 +266,14 @@ more. From then on the client can do every step of `CONTRIBUTING.md` with any ot
 
 ## 9. If a step goes wrong
 
-| Step             | Way back                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| GitHub transfer  | transfer back from the organisation, restore `GHCR_OWNER`; the running site never stops               |
-| Buckets          | put the old keys and names back in `.env` and `UPLOAD_ORIGIN`, Deploy; keep the old buckets 30 days   |
-| Server move      | move it back the same way; or a new server from `infra/cloud-init.yml` and `infra/scripts/restore.md` |
-| Cloudflare way A | the developer is still a member until §8                                                              |
-| Cloudflare way B | before the client accepts, cancel the request; after that the registration is locked for 30 days      |
-| New token or key | put the previous value back (do not revoke it until the check is green)                               |
+| Step             | Way back                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub transfer  | transfer back from the organisation, restore `GHCR_OWNER`; the running site never stops                                                                            |
+| R2 switch (M16)  | first week: old Hetzner values back in `.env` and `UPLOAD_ORIGIN`, revert M16, Deploy, remove the R2 custom domain and put the proxied `media` A/AAAA records back |
+| Server move      | move it back the same way; or a new server from `infra/cloud-init.yml` and `infra/scripts/restore.md`                                                              |
+| Cloudflare way A | the developer is still a member until §8                                                                                                                           |
+| Cloudflare way B | before the client accepts, cancel the request; after that the registration is locked for 30 days                                                                   |
+| New token or key | put the previous value back (do not revoke it until the check is green)                                                                                            |
 
 ## Sources
 

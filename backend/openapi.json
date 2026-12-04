@@ -11744,10 +11744,14 @@
           "upload": {
             "type": "object",
             "properties": {
+              "method": {
+                "type": "string",
+                "const": "PUT"
+              },
               "url": {
                 "type": "string"
               },
-              "fields": {
+              "headers": {
                 "type": "object",
                 "propertyNames": {
                   "type": "string"
@@ -11758,8 +11762,9 @@
               }
             },
             "required": [
+              "method",
               "url",
-              "fields"
+              "headers"
             ],
             "additionalProperties": false
           },

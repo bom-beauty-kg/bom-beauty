@@ -77,17 +77,7 @@ www.{$SITE_HOST} {
 	}
 }
 
-{$MEDIA_HOST} {
-	import origin
-	@write not method GET HEAD OPTIONS
-	respond @write 405
-	# The public bucket; objects carry their own Cache-Control (immutable variants, PDF downloads).
-	reverse_proxy https://{$MEDIA_UPSTREAM} {
-		header_up Host {upstream_hostport}
-		header_down -x-amz-request-id
-		header_down -x-amz-id-2
-	}
-}
+# media.bom-beauty.com is not served here: it is the R2 public bucket's custom domain (docs/DEPLOY.md §2.3).
 
 {$STATS_HOST} {
 	import origin

@@ -38,7 +38,7 @@ No customer accounts. The cart lives in the visitor's browser only. Every order 
               http://api:4000/v1                       ├── redis 7 (BullMQ)
                                                        └── worker (same image, --worker)
                                                               │
-                    Hetzner Object Storage: public (processed images, PDFs) · private (uploads, originals) · backups
+                    Cloudflare R2: public (processed images, PDFs; served as media.) · private (uploads, originals) · backups
                     Bunny Stream: program, greeting and wholesale videos (upload from admin via TUS, HLS + MP4 playback)
                     Finik (acquiring): payment links created by the API, hosted payment page, signed webhooks back
 ```
@@ -319,8 +319,8 @@ Admin picks a file → `POST /v1/admin/media/presign` → browser uploads to `in
 - PDFs (care schemes, brand catalog, wholesale protocols, ≤ 20 MB): magic-byte check, copied to `d/{id}/{filename}.pdf` in the public bucket with
   `Content-Disposition: attachment`.
 
-The presigned POST policy pins the key, the content type and `content-length-range`, so the bucket itself refuses other
-files. The admin polls `GET /v1/admin/media/:id` until `ready` or `failed`; the worker processes one file at a time to
+The upload is a presigned PUT for one key with the content type and the exact size signed in (R2 has no form POST
+uploads), and `complete` checks the stored object again: a different size or type is deleted and refused. The admin polls `GET /v1/admin/media/:id` until `ready` or `failed`; the worker processes one file at a time to
 keep sharp's memory flat. Presigned uploads never completed within an hour are removed by `uploads.cleanup`.
 
 ### 7.6 Video (Bunny Stream)
@@ -480,8 +480,8 @@ Third-party images are pinned: `caddy:2.10.2-alpine`, `postgres:16.10-alpine`, `
 OpenAPI drift. Deploy (`deploy.yml`) after CI passes on `main`: GHCR images tagged with the commit SHA, rsync of the
 infra files, `compose pull`, a database dump when migrations are pending, `prisma migrate deploy`, `up -d --wait`,
 health checks; the old release serves until the migration has succeeded. Backups: nightly `pg_dump` (app +
-umami) and a weekly mirror of both buckets (replaced or deleted files kept under `removed/<date>/`) to a backups bucket
-in another Hetzner location, 30-day retention, Telegram alert on failure; Bunny keeps its own copies. Runbook:
+umami) and a weekly mirror of both buckets (replaced or deleted files kept under `removed/<date>/`) to a separate R2 backups
+bucket with its own key (`-M` keeps each file's headers), 30-day retention, Telegram alert on failure; Bunny keeps its own copies. Runbook:
 `docs/DEPLOY.md`; restore: `infra/scripts/restore.md`. Times stored in UTC, shown in `Asia/Bishkek`.
 
 ## 13. Performance budgets
@@ -509,8 +509,7 @@ code imports runtime helpers from `@bom/shared/web` (no schemas, no phone parsin
 | PostgreSQL / Redis            | 16 / 7      |                                               |
 
 Approved dependencies beyond the brief's stack (2026-10-17): `@nestjs/swagger`, `@nestjs/bullmq`, `nestjs-pino`,
-`pino-http`, `pino-pretty` (dev), `@sentry/nestjs`, `@aws-sdk/client-s3`, `@aws-sdk/s3-presigned-post`,
-`@aws-sdk/s3-request-presigner`, `@prisma/adapter-pg`, `pg`, `cookie-parser`, `nodemailer`, `heic-decode`,
+`pino-http`, `pino-pretty` (dev), `@sentry/nestjs`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@prisma/adapter-pg`, `pg`, `cookie-parser`, `nodemailer`, `heic-decode`,
 `unplugin-swc` + `@swc/core` (dev), `tsx` (dev), `libphonenumber-js`, `tsup` (dev), `@hookform/resolvers`,
 `react-markdown`, shadcn/ui packages (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`,
 `sonner`, `tw-animate-css`), `@dnd-kit/core` + `@dnd-kit/sortable`, lint tooling (`typescript-eslint`,
@@ -531,7 +530,7 @@ dev containers SeaweedFS (S3) and Mailpit. Since 2026-10-17 dependencies are add
   `200` so the typed client reads them as success (`backend/src/openapi.ts`).
 - M5: `bullmq` + `@nestjs/bullmq` 11.0.5 (12.x is ESM-only and does not load in the CJS Nest build), `sharp` (variants,
   blur, metadata strip), `heic-decode` (WASM HEIC fallback; sharp's prebuilt libvips has no HEVC), `@aws-sdk/client-s3`,
-  `@aws-sdk/s3-presigned-post`, `@aws-sdk/s3-request-presigner`, `nodemailer` + `@types/nodemailer` (dev, email
+  `@aws-sdk/s3-request-presigner`, `nodemailer` + `@types/nodemailer` (dev, email
   notifications), `tus-js-client` (admin, resumable video upload to Bunny), `vitest` + `sharp` (frontend dev: share-card
   tests that check drawn pixels).
 - M6: `@axe-core/playwright` (dev, frontend and admin: WCAG 2.2 AA checks in the e2e suites).
@@ -540,6 +539,8 @@ dev containers SeaweedFS (S3) and Mailpit. Since 2026-10-17 dependencies are add
 - M9: no new dependency. Finik's request signing and webhook verification are our own code on `node:crypto`
   (`backend/src/payments/finik/finik-signer.ts`, checked against Finik's published samples). Rejected:
   `@mancho.devs/authorizer` (Finik's sample signer), because it `console.log`s the API key and request bodies.
+- M16: removed `@aws-sdk/s3-presigned-post` (R2 has no form uploads; uploads are presigned PUT through
+  `@aws-sdk/s3-request-presigner`).
 
 ## 15. Decisions and deviations
 
@@ -598,17 +599,18 @@ dev containers SeaweedFS (S3) and Mailpit. Since 2026-10-17 dependencies are add
 | D51 | Orders have checkboxes and a bulk bar like products: one status for all ticked orders (row-locked, logged per order) or delete (owner only). Ticks belong to the current tab and search                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Owner request 2026-11-14: select several orders at once (test orders, sending several)                                                                                                               |
 | D52 | The programs list has a search: the catalog's GET form (`SearchBox`, also without JavaScript) in the same sticky row under the header (`StickyRow`); a program matches every word in its title, symptoms or badge or in the name, short name or brand of a product in any of its variants («пенка», «PDRN»); results are `noindex`; while searching the quiz banner moves to the empty state                                                                                                                                                                                                                                                                                                                          | Owner request 2026-11-14                                                                                                                                                                             |
 | D53 | Search finds more than the exact letters (shared `rankSearch`, `filterSearch` for the admin's sorted lists): other Russian endings, the other alphabet by sound («сика» is Cica, «тапс» is TUPS), the other keyboard layout when nothing matches as typed, typos (one up to seven letters, two from eight) only in a word nothing has as typed, and a fixed list of everyday, Latin and ingredient words («прыщи» is акне, «серум» is сыворотка); filler words are skipped, general ones («кожа», «средство») never hide a result. Results are ranked; the catalog also reads the programs a product is in, and a query of several words with no full match shows the closest items under «Похожие»                   | Owner request 2026-11-14: clients rarely know a product's or program's exact name                                                                                                                    |
+| D54 | Files moved from Hetzner Object Storage to Cloudflare R2 (2026-12): free under 10 GB with no egress fees, in the owner's Cloudflare account beside the domain. `media.` is the public bucket's R2 custom domain (no Caddy hop); the admin uploads with a presigned PUT (type and exact size signed, checked again on complete); backups go to a third R2 bucket with its own token. The server stays on Hetzner                                                                                                                                                                                                                                                                                                       |
 
 ## 16. Risks to verify early
 
-| Risk                                                                     | Check                                                                               | Fallback                                                                   |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Hetzner Object Storage: browser presigned POST with policy + bucket CORS | M5 spike passed on SeaweedFS (policy, CORS); a real Hetzner bucket is checked at M7 | presigned PUT + `HeadObject` size check                                    |
-| Prisma 7 CJS output inside a Nest 11 build                               | M1                                                                                  | Prisma 6.x classic generator                                               |
-| Native HLS support across target browsers                                | M5 on real devices                                                                  | MP4 fallback is always present                                             |
-| Bunny webhook reliability                                                | M5                                                                                  | `video.sync` polling until ready                                           |
-| Cloudflare proxying `media.` to the bucket host                          | M7                                                                                  | Caddy proxy (default)                                                      |
-| Theme colours chosen by the owner breaking contrast                      | Admin shows the design's warnings; site clamps nothing                              | Owner picks a darker accent                                                |
-| Finik's webhook blocked or delayed by Cloudflare (WAF, bot rules)        | Go-live 1 сом check in «Настройки → Оплата» (DEPLOY §3)                             | Skip rule for `/v1/webhooks/finik`; the owner marks the order paid by hand |
-| A lost webhook (Finik has no status API for acquiring)                   | Finik retries for about a day; the unpaid message tells the owner                   | Check in Finik's cabinet, mark paid by hand                                |
-| One fixed-amount link paid twice                                         | Webhook flags a second payment (review alert)                                       | Refund in Finik's cabinet, «Возврат» in the admin                          |
+| Risk                                                                | Check                                                             | Fallback                                                                   |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Browser upload straight to the bucket (presigned PUT + bucket CORS) | M5 spike on SeaweedFS; Hetzner (POST) at M7; R2 (PUT) at M16      | upload through the API                                                     |
+| Prisma 7 CJS output inside a Nest 11 build                          | M1                                                                | Prisma 6.x classic generator                                               |
+| Native HLS support across target browsers                           | M5 on real devices                                                | MP4 fallback is always present                                             |
+| Bunny webhook reliability                                           | M5                                                                | `video.sync` polling until ready                                           |
+| Serving `media.` straight from the bucket                           | M16: R2 custom domain                                             | Caddy proxy to the bucket host (until M16)                                 |
+| Theme colours chosen by the owner breaking contrast                 | Admin shows the design's warnings; site clamps nothing            | Owner picks a darker accent                                                |
+| Finik's webhook blocked or delayed by Cloudflare (WAF, bot rules)   | Go-live 1 сом check in «Настройки → Оплата» (DEPLOY §3)           | Skip rule for `/v1/webhooks/finik`; the owner marks the order paid by hand |
+| A lost webhook (Finik has no status API for acquiring)              | Finik retries for about a day; the unpaid message tells the owner | Check in Finik's cabinet, mark paid by hand                                |
+| One fixed-amount link paid twice                                    | Webhook flags a second payment (review alert)                     | Refund in Finik's cabinet, «Возврат» in the admin                          |

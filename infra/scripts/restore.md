@@ -1,6 +1,6 @@
 # Restore
 
-Backups live in the backup bucket (`BACKUP_S3_BUCKET`, another Hetzner location), written by the `backup` service
+Backups live in the backup bucket (`BACKUP_S3_BUCKET`, the R2 bucket `bom-backups` with its own token since M16), written by the `backup` service
 (`infra/backup`): `db/<date>/bom.dump` and `db/<date>/umami.dump` nightly (pg_dump custom format),
 `db/<date>-pre-migrate-<sha>/` taken by the deploy right before it applies new migrations (restore one of these to undo
 a release whose migration went wrong), `buckets/<bucket>/` weekly mirrors, and `removed/<date>/<bucket>/` for files
@@ -38,10 +38,12 @@ shell() { compose run --rm --entrypoint sh backup -c "JOB=restore; . /usr/local/
 
 ## Files
 
-- One file: `shell 'rclone copy dst:$BACKUP_S3_BUCKET/removed/<date>/bom-public/p/<id> src:bom-public/p/<id>'` (or
+- One file: `shell 'rclone copy -M dst:$BACKUP_S3_BUCKET/removed/<date>/bom-public/p/<id> src:bom-public/p/<id>'` (or
   from `buckets/…` for the last weekly state).
-- A whole bucket: `shell 'rclone sync dst:$BACKUP_S3_BUCKET/buckets/bom-public src:bom-public'`. Database rows point
-  at file keys, so restore files and database from the same week.
+- A whole bucket: `shell 'rclone sync -M dst:$BACKUP_S3_BUCKET/buckets/bom-public src:bom-public'`. Database rows point
+  at file keys, so restore files and database from the same week. `-M` brings back each file's `Cache-Control` and
+  `Content-Disposition`; weekly mirrors made before 2026-12-04 were taken without it, so files restored from those
+  serve without them until the next photo upload replaces them.
 
 ## Drill log
 

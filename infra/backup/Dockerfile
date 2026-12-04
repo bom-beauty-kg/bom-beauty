@@ -1,5 +1,5 @@
 # Backups (docs/DEPLOY.md §Backups): nightly pg_dump of the app and Umami databases, weekly copy of both buckets,
-# all to a backup bucket in another Hetzner location. Build from the repo root:
+# all to a separate backup bucket with its own key. Build from the repo root:
 #   docker build -f infra/backup/Dockerfile -t bom-backup .
 FROM alpine:3.22
 RUN apk add --no-cache postgresql16-client rclone tzdata curl \

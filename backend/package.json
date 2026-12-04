@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1152.0",
-    "@aws-sdk/s3-presigned-post": "3.1152.0",
     "@aws-sdk/s3-request-presigner": "3.1152.0",
     "@bom/shared": "workspace:*",
     "@nestjs/bullmq": "11.0.5",

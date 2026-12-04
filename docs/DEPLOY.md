@@ -6,7 +6,7 @@ in `ARCHITECTURE.md` §3, §8, §12; what the owner has to provide is in `HANDOF
 ## 1. Shape
 
 One Hetzner Cloud VPS runs everything with Docker Compose (`infra/docker-compose.prod.yml`); Cloudflare sits in front of
-every host; files live in Hetzner Object Storage; videos in Bunny Stream.
+every host; files live in Cloudflare R2 (the owner's Cloudflare account); videos in Bunny Stream.
 
 | Host                   | Through Caddy to                                      | Image / service                  |
 | ---------------------- | ----------------------------------------------------- | -------------------------------- |
@@ -14,7 +14,7 @@ every host; files live in Hetzner Object Storage; videos in Bunny Stream.
 | `www.bom-beauty.com`   | 301 to the apex                                       |                                  |
 | `admin.bom-beauty.com` | `admin:8080` (static SPA, nginx unprivileged)         | `ghcr.io/<owner>/bom-admin`      |
 | `api.bom-beauty.com`   | `api:4000`                                            | `ghcr.io/<owner>/bom-api`        |
-| `media.bom-beauty.com` | the public bucket (GET/HEAD only)                     | Hetzner Object Storage           |
+| `media.bom-beauty.com` | not Caddy: the public bucket's R2 custom domain       | Cloudflare R2                    |
 | `stats.bom-beauty.com` | `umami:3000`                                          | `ghcr.io/umami-software/umami`   |
 | (internal)             | `worker` (BullMQ jobs), `postgres`, `redis`, `backup` | `bom-api --worker`, `bom-backup` |
 
@@ -49,7 +49,7 @@ Settings Edit, SSL and Certificates Edit, Cache Rules Edit, Account Turnstile Ed
 ### 2.2 Hetzner server
 
 1. A Hetzner project of its own ("Bom Beauty"). Cloud server: Ubuntu 24.04, `CX23` (2 vCPU, 4 GB, x86; the CX22 is no
-   longer sold) or larger, location `fsn1` (same as the buckets), with the deploy key `~/.ssh/bom_deploy` and
+   longer sold) or larger, location `fsn1`, with the deploy key `~/.ssh/bom_deploy` and
    `infra/cloud-init.yml` as user data (replace `__DEPLOY_PUBKEY__`). Cloud-init installs Docker, creates `deploy` (in
    the `docker` group, key-only), `/opt/bom{,/certs,/postgres}`, turns password login off and enables unattended
    upgrades and fail2ban; it touches `/var/lib/cloud/instance/bom-ready` when done (about 3 minutes). Keep the primary
@@ -62,32 +62,36 @@ Settings Edit, SSL and Certificates Edit, Cache Rules Edit, Account Turnstile Ed
 4. Create `/opt/bom/.env` (2.5, `chmod 600`, owned by `deploy`) and the certificates in `/opt/bom/certs` with `scp` as
    `deploy`. The deploy workflow uploads `docker-compose.prod.yml`, `Caddyfile` and `postgres/` on every run.
 
-### 2.3 Object Storage (Hetzner)
+### 2.3 Object storage (Cloudflare R2)
 
-Three buckets; two locations so a backup survives the loss of one:
+Three buckets in the owner's Cloudflare account (R2 → Overview; the R2 plan is free up to 10 GB and 1 M / 10 M
+operations a month, with no egress fees; the card on the account pays only above that):
 
-| Bucket        | Location | Access                     | Holds                                                      |
-| ------------- | -------- | -------------------------- | ---------------------------------------------------------- |
-| `bom-public`  | `fsn1`   | public read                | photo variants `p/…`, PDFs `d/…` (served as `media.`)      |
-| `bom-private` | `fsn1`   | private                    | uploads in flight `incoming/…`, originals `orig/…`         |
-| `bom-backups` | `hel1`   | private, separate key pair | `db/<date>/`, `buckets/`, `removed/<date>/` (infra/backup) |
+| Bucket        | Location hint  | Access                               | Holds                                                      |
+| ------------- | -------------- | ------------------------------------ | ---------------------------------------------------------- |
+| `bom-public`  | Eastern Europe | custom domain `media.bom-beauty.com` | photo variants `p/…`, PDFs `d/…`                           |
+| `bom-private` | Eastern Europe | private                              | uploads in flight `incoming/…`, originals `orig/…`         |
+| `bom-backups` | Western Europe | private, its own token               | `db/<date>/`, `buckets/`, `removed/<date>/` (infra/backup) |
 
-- `bom-public` bucket policy: allow `s3:GetObject` for everyone on `arn:aws:s3:::bom-public/*`.
-- `bom-private` CORS (the admin uploads straight to it with a presigned POST):
+- `bom-public` → Settings → Custom Domains → `media.bom-beauty.com` (the zone is in the same account; Cloudflare
+  creates the DNS record, so no `media` record may exist beforehand). Leave the `r2.dev` URL off. Objects carry their own
+  `Cache-Control` (immutable variants, PDF downloads); a Response Header Transform Rule adds
+  `X-Content-Type-Options: nosniff` on that host.
+- `bom-private` CORS (the admin uploads straight to it with a presigned PUT):
   ```json
   [
     {
       "AllowedOrigins": ["https://admin.bom-beauty.com"],
-      "AllowedMethods": ["POST"],
-      "AllowedHeaders": ["*"],
+      "AllowedMethods": ["PUT"],
+      "AllowedHeaders": ["content-type"],
       "MaxAgeSeconds": 3600
     }
   ]
   ```
-- **Check before launch** (ARCHITECTURE §16): upload a photo from the admin. If Hetzner rejects the presigned POST
-  policy or CORS, switch to presigned PUT + `HeadObject` size check (media.service).
-- `S3_FORCE_PATH_STYLE=false` in production; `VITE_UPLOAD_ORIGIN` is then the private bucket's host,
-  `https://bom-private.fsn1.your-objectstorage.com`.
+- R2 → Manage API tokens → two **Object Read & Write** tokens limited to specific buckets: `bom-app` (`bom-public`,
+  `bom-private`) for `S3_*`, `bom-backup` (`bom-backups`) for `BACKUP_S3_*`. The secret is shown once: put it straight
+  into `/opt/bom/.env`.
+- The S3 endpoint is `https://<account id>.r2.cloudflarestorage.com` (path-style), which is also `UPLOAD_ORIGIN`.
 
 ### 2.4 Services the owner signs up for
 
@@ -125,12 +129,12 @@ Start from `infra/.env.example`: the whole file, with production values. Generat
 | `LOG_LEVEL`                                                            | `info`                                                                                                |
 | `WEB_ORIGIN`, `ADMIN_ORIGIN`                                           | `https://bom-beauty.com`, `https://admin.bom-beauty.com`                                              |
 | `SESSION_SECRET`, `IP_HASH_SALT`, `REVALIDATE_SECRET`                  | generated (changing `SESSION_SECRET` logs everyone out)                                               |
-| `S3_ENDPOINT`, `S3_REGION`                                             | `https://fsn1.your-objectstorage.com`, `fsn1`                                                         |
-| `S3_ACCESS_KEY`, `S3_SECRET_KEY`                                       | the `fsn1` key pair                                                                                   |
-| `S3_FORCE_PATH_STYLE`                                                  | `false`                                                                                               |
+| `S3_ENDPOINT`, `S3_REGION`                                             | `https://<account id>.r2.cloudflarestorage.com`, `auto`                                               |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY`                                       | the `bom-app` R2 token                                                                                |
+| `S3_PROVIDER`, `BACKUP_S3_PROVIDER`                                    | `Cloudflare` (rclone's R2 dialect in the backup jobs)                                                 |
+| `S3_FORCE_PATH_STYLE`                                                  | `true`                                                                                                |
 | `MEDIA_PUBLIC_URL`                                                     | `https://media.bom-beauty.com`                                                                        |
-| `MEDIA_UPSTREAM`                                                       | `bom-public.fsn1.your-objectstorage.com`                                                              |
-| `BACKUP_S3_*`                                                          | the `hel1` endpoint, region and its own key pair                                                      |
+| `BACKUP_S3_*`                                                          | the same endpoint, region `auto`, bucket `bom-backups`, the `bom-backup` token, path-style `true`     |
 | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_MEDIA_URL` | `https://bom-beauty.com`, `https://api.bom-beauty.com/v1`, `https://media.bom-beauty.com`             |
 | `GHCR_OWNER`                                                           | the GitHub user or organisation that owns the repository, in lowercase                                |
 | `INDEXNOW_KEY`                                                         | 32 random hex characters                                                                              |
@@ -149,7 +153,7 @@ itself. `.env` stays on the server only (`chmod 600`); it never goes into the re
 Repository → Settings:
 
 - **Variables**: `SITE_URL=https://bom-beauty.com`, `API_URL=https://api.bom-beauty.com`, `MEDIA_URL=https://media.bom-beauty.com`,
-  `ADMIN_URL=https://admin.bom-beauty.com`, `UPLOAD_ORIGIN=https://bom-private.fsn1.your-objectstorage.com`,
+  `ADMIN_URL=https://admin.bom-beauty.com`, `UPLOAD_ORIGIN=https://<account id>.r2.cloudflarestorage.com`,
   `DEPLOY_HOST=<server IP>`, `DEPLOY_USER=deploy`.
 - **Secrets**: `DEPLOY_SSH_KEY` (private key of a pair made for deploys only), `DEPLOY_KNOWN_HOSTS`
   (`ssh-keyscan <server IP>`). The server pulls images with the deploy job's own token and logs out of GHCR afterwards,
@@ -177,7 +181,7 @@ Repository → Settings:
    `bom-beauty.com`, and paste its website id into the admin (Настройки → Поиск и аналитика).
 5. Check, in this order:
    - [ ] Site pages at 390 px and 1280 px; an order from a product opens WhatsApp and shows up in the admin.
-   - [ ] Admin login; upload a product photo (proves presigned POST and CORS on Hetzner) and a protocol PDF.
+   - [ ] Admin login; upload a product photo (proves the presigned PUT and CORS on R2) and a protocol PDF.
    - [ ] Upload a short video (Bunny): it turns "Загружено" within minutes and plays on the program page.
    - [ ] Настройки → Уведомления → "Проверить уведомления" reaches Telegram (and email if set).
    - [ ] Change a price in the admin: the site shows it within seconds (revalidation).

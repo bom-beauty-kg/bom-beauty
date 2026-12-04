@@ -17,7 +17,7 @@ import { StorageService } from '../storage/storage.service';
 
 const UPLOAD_WINDOW_MS = 60 * 60_000;
 
-/** Admin uploads (docs/ARCHITECTURE.md §7.5): presign → browser POST to S3 → complete → `media.process`. */
+/** Admin uploads (docs/ARCHITECTURE.md §7.5): presign → browser PUT to S3 → complete → `media.process`. */
 @Injectable()
 export class MediaService {
   constructor(
@@ -45,11 +45,7 @@ export class MediaService {
     });
     const key = `incoming/${media.id}`;
     await this.prisma.media.update({ where: { id: media.id }, data: { key } });
-    const upload = await this.storage.presignUpload(
-      key,
-      input.contentType,
-      kind === 'pdf' ? PDF_MAX_BYTES : IMAGE_MAX_BYTES,
-    );
+    const upload = await this.storage.presignUpload(key, input.contentType, input.size);
     return { mediaId: media.id, upload, expiresAt: expiresAt.toISOString() };
   }
 
@@ -57,12 +53,20 @@ export class MediaService {
   async complete(id: string): Promise<AdminMedia> {
     const media = await this.prisma.media.findUnique({
       where: { id },
-      select: { status: true, key: true, kind: true },
+      select: { status: true, key: true, kind: true, mime: true, bytes: true },
     });
     if (!media?.key) throw notFound('Файл не найден');
     if (media.status === 'pending') {
       const object = await this.storage.head('private', media.key);
       if (!object) {
+        throw new ApiException('validation_failed', HttpStatus.BAD_REQUEST, 'Файл не загрузился', {
+          id: 'media.not_uploaded',
+        });
+      }
+      // The presigned PUT signs type and size, but the stored object is what counts: anything else is dropped.
+      const maxBytes = media.kind === 'pdf' ? PDF_MAX_BYTES : IMAGE_MAX_BYTES;
+      if (object.bytes !== media.bytes || object.bytes > maxBytes || object.contentType !== media.mime) {
+        await this.storage.delete('private', media.key);
         throw new ApiException('validation_failed', HttpStatus.BAD_REQUEST, 'Файл не загрузился', {
           id: 'media.not_uploaded',
         });
