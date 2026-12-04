@@ -574,7 +574,7 @@ unpaid ──► pending ──► paid ──► refunded        pending: a Fin
 
 | Bucket  | Key                               | Notes                                                          |
 | ------- | --------------------------------- | -------------------------------------------------------------- |
-| private | `incoming/{mediaId}`              | presigned POST target; removed after processing                |
+| private | `incoming/{mediaId}`              | presigned PUT target; removed after processing                 |
 | private | `orig/{mediaId}.{ext}`            | original image, never linked                                   |
 | public  | `p/{mediaId}/{width}.{avif,webp}` | immutable, `max-age=31536000, immutable`                       |
 | public  | `p/{mediaId}/share.jpg`           | JPEG ≤ 1200 px for share cards (next/og draws no WebP)         |

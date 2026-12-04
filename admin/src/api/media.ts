@@ -17,25 +17,23 @@ function contentTypeOf(file: File): string {
   return 'application/octet-stream';
 }
 
-function postForm(
+function putFile(
   url: string,
-  fields: Record<string, string>,
+  headers: Record<string, string>,
   file: File,
   onProgress: (share: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    const form = new FormData();
-    for (const [key, value] of Object.entries(fields)) form.append(key, value);
-    form.append('file', file);
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
+    xhr.open('PUT', url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(event.loaded / event.total);
     };
     xhr.onload = () =>
       xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload ${xhr.status}`));
     xhr.onerror = () => reject(new Error('upload network error'));
-    xhr.send(form);
+    xhr.send(file);
   });
 }
 
@@ -50,7 +48,7 @@ export async function uploadMedia(
       body: { purpose, contentType: contentTypeOf(file), size: file.size, fileName: file.name },
     }),
   );
-  await postForm(presign.upload.url, presign.upload.fields, file, onProgress);
+  await putFile(presign.upload.url, presign.upload.headers, file, onProgress);
   let media = await unwrap(
     api.POST('/v1/admin/media/{id}/complete', { params: { path: { id: presign.mediaId } } }),
   );

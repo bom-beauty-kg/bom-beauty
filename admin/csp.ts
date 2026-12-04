@@ -6,7 +6,7 @@ import { z } from 'zod';
 const schema = z.object({
   VITE_API_URL: z.url(),
   VITE_MEDIA_URL: z.url(),
-  // Presigned POST target: S3_ENDPOINT (path-style) or the private bucket's own host (virtual-hosted style).
+  // Presigned PUT target: S3_ENDPOINT (path-style, as with R2) or the private bucket's own host (virtual-hosted style).
   VITE_UPLOAD_ORIGIN: z.url(),
 });
 

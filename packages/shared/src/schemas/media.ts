@@ -1,7 +1,8 @@
 import { z } from '../zod';
 import { adminVideoSchema } from './admin-catalog';
 
-// Uploads (docs/ARCHITECTURE.md §7.5, §7.6). Limits are checked by the API and again by the storage policy.
+// Uploads (docs/ARCHITECTURE.md §7.5, §7.6). Limits are checked by the API, signed into the upload URL and checked
+// again on the stored object when the upload completes.
 
 export const MEDIA_PURPOSES = ['product', 'review', 'content', 'protocol', 'catalog', 'seo'] as const;
 export type MediaPurpose = (typeof MEDIA_PURPOSES)[number];
@@ -52,8 +53,12 @@ export type PresignMediaInput = z.infer<typeof presignMediaSchema>;
 
 export const presignMediaResponseSchema = z.object({
   mediaId: z.uuid(),
-  /** Browser form upload: POST `url` with `fields` and then the file as `file`. */
-  upload: z.object({ url: z.string(), fields: z.record(z.string(), z.string()) }),
+  /** Browser upload: PUT the file itself to `url` with exactly these `headers`. */
+  upload: z.object({
+    method: z.literal('PUT'),
+    url: z.string(),
+    headers: z.record(z.string(), z.string()),
+  }),
   expiresAt: z.iso.datetime(),
 });
 export type PresignMediaResponse = z.infer<typeof presignMediaResponseSchema>;

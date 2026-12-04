@@ -19,7 +19,7 @@ describe('media uploads and processing', () => {
   });
   afterAll(() => ctx.close());
 
-  /** The admin's upload flow: presign → browser form POST to S3 → complete → wait for the worker. */
+  /** The admin's upload flow: presign → browser PUT to S3 → complete → wait for the worker. */
   async function upload(
     purpose: string,
     body: Buffer,
@@ -32,11 +32,12 @@ describe('media uploads and processing', () => {
       json: { purpose, contentType, size: body.length, fileName },
     });
     expect(presign.status).toBe(200);
-    const form = new FormData();
-    for (const [key, value] of Object.entries(presign.body.upload.fields)) form.append(key, value);
-    form.append('file', new Blob([new Uint8Array(body)], { type: contentType }));
-    const stored = await fetch(presign.body.upload.url, { method: 'POST', body: form });
-    expect(stored.status).toBe(204);
+    const stored = await fetch(presign.body.upload.url, {
+      method: presign.body.upload.method,
+      headers: presign.body.upload.headers,
+      body: new Uint8Array(body),
+    });
+    expect(stored.status).toBe(200);
 
     const completed = await request<AdminMedia>(api(`/media/${presign.body.mediaId}/complete`), {
       method: 'POST',
@@ -141,5 +142,34 @@ describe('media uploads and processing', () => {
       headers: owner.write,
     });
     expect(complete.body.error.fields).toEqual({ id: 'media.not_uploaded' });
+  });
+
+  it('signs type and size into the upload and drops a stored file that does not match them', async () => {
+    const presign = await request<PresignMediaResponse>(api('/media/presign'), {
+      method: 'POST',
+      headers: owner.write,
+      json: { purpose: 'review', contentType: 'image/png', size: 100, fileName: 'x.png' },
+    });
+    const url = new URL(presign.body.upload.url);
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host');
+    expect([...url.searchParams.keys()].some((name) => name.toLowerCase().includes('checksum'))).toBe(false);
+
+    // Whatever reaches the bucket under the key is checked again: wrong size and wrong type are both refused.
+    const key = `incoming/${presign.body.mediaId}`;
+    await storage.put('private', key, Buffer.alloc(120), { contentType: 'image/png' });
+    const tooLong = await request<ErrorResponse>(api(`/media/${presign.body.mediaId}/complete`), {
+      method: 'POST',
+      headers: owner.write,
+    });
+    expect(tooLong.body.error.fields).toEqual({ id: 'media.not_uploaded' });
+    expect(await storage.head('private', key)).toBeNull();
+
+    await storage.put('private', key, Buffer.alloc(100), { contentType: 'text/html' });
+    const wrongType = await request<ErrorResponse>(api(`/media/${presign.body.mediaId}/complete`), {
+      method: 'POST',
+      headers: owner.write,
+    });
+    expect(wrongType.body.error.fields).toEqual({ id: 'media.not_uploaded' });
+    expect(await storage.head('private', key)).toBeNull();
   });
 });

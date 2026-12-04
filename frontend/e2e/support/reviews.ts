@@ -26,11 +26,9 @@ async function upload(api: APIRequestContext, csrf: string, colour: string): Pro
   });
   const { mediaId, upload: target } = (await presign.json()) as {
     mediaId: string;
-    upload: { url: string; fields: Record<string, string> };
+    upload: { url: string; headers: Record<string, string> };
   };
-  const stored = await api.post(target.url, {
-    multipart: { ...target.fields, file: { name: 'review.png', mimeType: 'image/png', buffer: body } },
-  });
+  const stored = await api.put(target.url, { headers: target.headers, data: body });
   if (!stored.ok()) throw new Error(`storage upload failed: ${stored.status()}`);
   await api.post(`${API}/admin/media/${mediaId}/complete`, { headers: { 'X-CSRF-Token': csrf } });
   for (let i = 0; i < 60; i += 1) {

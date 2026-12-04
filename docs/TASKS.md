@@ -303,3 +303,16 @@ upload was never saved to its program.
 - [x] A removed or replaced video is deleted in Bunny too (`video.release`); never-saved uploads after a day
       (`videos.cleanup`)
 - [ ] Audit log for video uploads and deletions (`POST`/`DELETE /admin/videos` write none today)
+
+## M16 Photos and backups on Cloudflare R2 (2026-12-04)
+
+Hetzner Object Storage costs €6.49 a month from its April 2026 price rise; the site's files are well under R2's free
+10 GB, and R2 sits in the client's Cloudflare account beside the domain. The server stays on Hetzner (CX23).
+
+- [x] Uploads are a presigned PUT (R2 has no form uploads) with type and exact size signed; `complete` checks the stored
+      object again and deletes anything else; SDK checksums only when required (R2 and presigned URLs)
+- [x] Backups: rclone dialect per remote (`S3_PROVIDER`, `BACKUP_S3_PROVIDER`); weekly mirrors keep file headers (`-M`)
+- [x] `media.` served by the R2 custom domain; the Caddy media proxy and `MEDIA_UPSTREAM` removed
+- [ ] R2 buckets, CORS and tokens in the client's account; copy every file and compare (`rclone check`)
+- [ ] Switch `.env`, `UPLOAD_ORIGIN` and `media.`; last copy; check photos, an upload, `backup-db`, `backup-buckets`
+- [ ] Delete the Hetzner buckets after a quiet week

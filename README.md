@@ -67,16 +67,16 @@ out on purpose.
 
 ## Stack
 
-| Part      | Technology                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------- |
-| Website   | Next.js 16 (App Router, Server Components, ISR), React 19, Tailwind CSS 4                   |
-| Admin     | Vite 8, React 19, TanStack Query, shadcn/ui restyled to the design                          |
-| API       | NestJS 11, Prisma 7, PostgreSQL 16, BullMQ worker on Redis 7, OpenAPI                       |
-| Shared    | `packages/shared`: zod schemas, labels, money and currency, theme, quiz, WhatsApp texts     |
-| Hosting   | Hetzner VPS with Docker Compose and Caddy, Cloudflare, Hetzner Object Storage, Bunny Stream |
-| Payments  | Finik (hosted payment page and signed webhooks)                                             |
-| Analytics | Umami (self-hosted)                                                                         |
-| Tests     | Vitest (unit and API integration), Playwright (site and admin flows)                        |
+| Part      | Technology                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| Website   | Next.js 16 (App Router, Server Components, ISR), React 19, Tailwind CSS 4                            |
+| Admin     | Vite 8, React 19, TanStack Query, shadcn/ui restyled to the design                                   |
+| API       | NestJS 11, Prisma 7, PostgreSQL 16, BullMQ worker on Redis 7, OpenAPI                                |
+| Shared    | `packages/shared`: zod schemas, labels, money and currency, theme, quiz, WhatsApp texts              |
+| Hosting   | Hetzner VPS with Docker Compose and Caddy, Cloudflare (DNS, R2 for photos and backups), Bunny Stream |
+| Payments  | Finik (hosted payment page and signed webhooks)                                                      |
+| Analytics | Umami (self-hosted)                                                                                  |
+| Tests     | Vitest (unit and API integration), Playwright (site and admin flows)                                 |
 
 ## Production
 

@@ -2553,8 +2553,10 @@ export interface components {
             /** Format: uuid */
             mediaId: string;
             upload: {
+                /** @constant */
+                method: "PUT";
                 url: string;
-                fields: {
+                headers: {
                     [key: string]: string;
                 };
             };
