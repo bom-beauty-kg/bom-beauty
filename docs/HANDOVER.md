@@ -266,14 +266,14 @@ more. From then on the client can do every step of `CONTRIBUTING.md` with any ot
 
 ## 9. If a step goes wrong
 
-| Step             | Way back                                                                                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GitHub transfer  | transfer back from the organisation, restore `GHCR_OWNER`; the running site never stops                                                                            |
-| R2 switch (M16)  | first week: old Hetzner values back in `.env` and `UPLOAD_ORIGIN`, revert M16, Deploy, remove the R2 custom domain and put the proxied `media` A/AAAA records back |
-| Server move      | move it back the same way; or a new server from `infra/cloud-init.yml` and `infra/scripts/restore.md`                                                              |
-| Cloudflare way A | the developer is still a member until §8                                                                                                                           |
-| Cloudflare way B | before the client accepts, cancel the request; after that the registration is locked for 30 days                                                                   |
-| New token or key | put the previous value back (do not revoke it until the check is green)                                                                                            |
+| Step             | Way back                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub transfer  | transfer back from the organisation, restore `GHCR_OWNER`; the running site never stops                                                                                    |
+| R2 switch (M16)  | first week: `/opt/bom/.env.before-r2` back as `.env`, old `UPLOAD_ORIGIN`, revert M16, Deploy, remove the R2 custom domain and put the proxied `media` A/AAAA records back |
+| Server move      | move it back the same way; or a new server from `infra/cloud-init.yml` and `infra/scripts/restore.md`                                                                      |
+| Cloudflare way A | the developer is still a member until §8                                                                                                                                   |
+| Cloudflare way B | before the client accepts, cancel the request; after that the registration is locked for 30 days                                                                           |
+| New token or key | put the previous value back (do not revoke it until the check is green)                                                                                                    |
 
 ## Sources
 

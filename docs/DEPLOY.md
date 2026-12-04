@@ -255,7 +255,8 @@ or replaced in the week stay 30 days under `removed/<date>/`). A failed job writ
 `BACKUP_ALERT_CHAT_ID`, to Telegram. Bunny keeps its own copies of the videos.
 
 **Secrets**: rotate in `.env`, then `docker compose -f docker-compose.prod.yml up -d`. `SESSION_SECRET` logs everyone
-out; `REVALIDATE_SECRET` must match for `web` and `api` (both read the same `.env`).
+out; `REVALIDATE_SECRET` must match for `web` and `api` (both read the same `.env`). Containers read `.env` only when
+they are created, so check a change took effect: `docker compose -f docker-compose.prod.yml exec -T api printenv <NAME>`.
 
 **Cloudflare ranges**: the Caddyfile lists them (matched with https://www.cloudflare.com/ips/ on 2026-10-17); update the
 list and the server firewall together when Cloudflare announces a change.

@@ -313,6 +313,8 @@ Hetzner Object Storage costs €6.49 a month from its April 2026 price rise; the
       object again and deletes anything else; SDK checksums only when required (R2 and presigned URLs)
 - [x] Backups: rclone dialect per remote (`S3_PROVIDER`, `BACKUP_S3_PROVIDER`); weekly mirrors keep file headers (`-M`)
 - [x] `media.` served by the R2 custom domain; the Caddy media proxy and `MEDIA_UPSTREAM` removed
-- [ ] R2 buckets, CORS and tokens in the client's account; copy every file and compare (`rclone check`)
-- [ ] Switch `.env`, `UPLOAD_ORIGIN` and `media.`; last copy; check photos, an upload, `backup-db`, `backup-buckets`
+- [x] R2 buckets, CORS and tokens in the client's account; copy every file and compare (`rclone check`: 8203 public,
+      1166 private, 8946 backup files, 0 differences)
+- [x] Switch `.env`, `UPLOAD_ORIGIN` and `media.` (2026-12-04); last copy; check photos, an upload, `backup-db`,
+      `backup-buckets`. The first deploy came up on the old settings (`.env` was edited after it); `up -d` fixed it
 - [ ] Delete the Hetzner buckets after a quiet week
