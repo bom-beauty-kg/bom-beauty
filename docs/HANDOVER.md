@@ -148,8 +148,8 @@ Afterwards, both ways: delete the API token `bom-beauty-deploy` from the develop
 
 Hetzner has no documented way to change the owner of a project, and the owner is the one invoiced. Servers and primary
 IPs can move to a project of another account; firewalls must be created again. Since M16 (2026-12) the files are in
-Cloudflare R2 in the client's Cloudflare account, so only the server moves; the old Hetzner buckets are deleted once
-the R2 switch has run quietly for a week.
+Cloudflare R2 in the client's Cloudflare account, so only the server moves; the old Hetzner buckets were deleted on
+2026-12-04 after a last check that R2 holds every file.
 
 1. Client: account at `accounts.hetzner.com` (currency EUR or USD cannot be changed later), verification, two-factor,
    card. Visa, Mastercard, Amex are charged automatically; PayPal is paid by hand each time. Cards behind Apple Pay
@@ -249,7 +249,7 @@ folder, the production values in the local `.env`, and any database dump.
 - [ ] Backups and restore drill green before and after (4)
 - [ ] Repository in the client's organisation, Deploy green, `main` protected, alerts on
 - [ ] Domain: auto-renew on, registrant email verified, client's card on file
-- [ ] Hetzner: server, IP and firewall in the client's project, client's card, first invoice paid; old buckets deleted
+- [ ] Hetzner: server, IP and firewall in the client's project, client's card, first invoice paid; old buckets deleted (done 2026-12-04)
 - [ ] Bunny: client's library, auto-recharge on, a video plays
 - [ ] Telegram: client owns the bot and the group, a test order arrives
 - [ ] Finik: 1 сом check green, money reached the client's account
@@ -266,14 +266,14 @@ more. From then on the client can do every step of `CONTRIBUTING.md` with any ot
 
 ## 9. If a step goes wrong
 
-| Step             | Way back                                                                                                                                                                   |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub transfer  | transfer back from the organisation, restore `GHCR_OWNER`; the running site never stops                                                                                    |
-| R2 switch (M16)  | first week: `/opt/bom/.env.before-r2` back as `.env`, old `UPLOAD_ORIGIN`, revert M16, Deploy, remove the R2 custom domain and put the proxied `media` A/AAAA records back |
-| Server move      | move it back the same way; or a new server from `infra/cloud-init.yml` and `infra/scripts/restore.md`                                                                      |
-| Cloudflare way A | the developer is still a member until §8                                                                                                                                   |
-| Cloudflare way B | before the client accepts, cancel the request; after that the registration is locked for 30 days                                                                           |
-| New token or key | put the previous value back (do not revoke it until the check is green)                                                                                                    |
+| Step             | Way back                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub transfer  | transfer back from the organisation, restore `GHCR_OWNER`; the running site never stops                                                                                                     |
+| R2 switch (M16)  | no quick way back since the Hetzner buckets were deleted: new buckets anywhere S3-compatible, `rclone copy -M` from R2, then the same switch in reverse (`.env`, `UPLOAD_ORIGIN`, `media.`) |
+| Server move      | move it back the same way; or a new server from `infra/cloud-init.yml` and `infra/scripts/restore.md`                                                                                       |
+| Cloudflare way A | the developer is still a member until §8                                                                                                                                                    |
+| Cloudflare way B | before the client accepts, cancel the request; after that the registration is locked for 30 days                                                                                            |
+| New token or key | put the previous value back (do not revoke it until the check is green)                                                                                                                     |
 
 ## Sources
 

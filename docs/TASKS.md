@@ -317,4 +317,5 @@ Hetzner Object Storage costs €6.49 a month from its April 2026 price rise; the
       1166 private, 8946 backup files, 0 differences)
 - [x] Switch `.env`, `UPLOAD_ORIGIN` and `media.` (2026-12-04); last copy; check photos, an upload, `backup-db`,
       `backup-buckets`. The first deploy came up on the old settings (`.env` was edited after it); `up -d` fixed it
-- [ ] Delete the Hetzner buckets after a quiet week
+- [x] Delete the Hetzner buckets (2026-12-04, the same day at the owner's request, after a last `rclone check`);
+      Hetzner keeps the server only
