@@ -37,6 +37,9 @@
       "sharp",
       "unrs-resolver"
     ],
+    "overrides": {
+      "@prisma/config>effect": "3.22.6"
+    },
     "patchedDependencies": {
       "nestjs-zod@5.5.0": "patches/nestjs-zod@5.5.0.patch"
     }
