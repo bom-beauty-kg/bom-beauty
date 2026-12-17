@@ -20,6 +20,7 @@ import {
   useQuizLists,
   useSaveProgram,
 } from '@/api/catalog';
+import { CopyLinkButton } from '@/components/copy-link';
 import { CloseIcon, inputClass, Spinner } from '@/components/ui';
 import {
   EditorHeader,
@@ -234,14 +235,17 @@ function ProgramForm({ program }: { program: AdminProgram | null }) {
         onSave={submit}
         extra={
           current && (
-            <a
-              href={`${env.VITE_SITE_URL}/programs/${current.slug}`}
-              target="_blank"
-              rel="noopener"
-              className="text-sm font-semibold text-muted hover:text-ink"
-            >
-              {copy.editor.openOnSite}
-            </a>
+            <>
+              <a
+                href={`${env.VITE_SITE_URL}/programs/${current.slug}`}
+                target="_blank"
+                rel="noopener"
+                className="text-sm font-semibold text-muted hover:text-ink"
+              >
+                {copy.editor.openOnSite}
+              </a>
+              <CopyLinkButton path={`/programs/${current.slug}`} hidden={!current.published} />
+            </>
           )
         }
       />

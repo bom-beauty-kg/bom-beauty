@@ -319,3 +319,13 @@ Hetzner Object Storage costs €6.49 a month from its April 2026 price rise; the
       `backup-buckets`. The first deploy came up on the old settings (`.env` was edited after it); `up -d` fixed it
 - [x] Delete the Hetzner buckets (2026-12-04, the same day at the owner's request, after a last `rclone check`);
       Hetzner keeps the server only
+
+## M17 Copy links for Instagram (2026-12-17)
+
+The owner shares products, programs and the wholesale page on Instagram; copying an address by hand and adding the
+UTM tag is fiddly on a phone.
+
+- [x] Shared `shareLink(siteUrl, path)`: the page address with `utm_source=instagram`, keeping the page's own query (test)
+- [x] Admin copy-link buttons: product and program rows and editors, «Оптовикам», «Ссылка на каталог», «Ссылка на
+      программы», «Ссылка на сайт» in the sidebar and the phone top bar; toast on copy, a warning for hidden pages (D55)
+- [x] `OWNER-GUIDE.md`: where the buttons are
