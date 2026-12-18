@@ -541,6 +541,11 @@ dev containers SeaweedFS (S3) and Mailpit. Since 2026-10-17 dependencies are add
   `@mancho.devs/authorizer` (Finik's sample signer), because it `console.log`s the API key and request bodies.
 - M16: removed `@aws-sdk/s3-presigned-post` (R2 has no form uploads; uploads are presigned PUT through
   `@aws-sdk/s3-request-presigner`).
+- Security updates (2026-12-04, Dependabot): pnpm `overrides` `"@prisma/config>effect": "3.22.6"`. Prisma 7.10.1 (the
+  newest 7.x) pins `effect` 3.20.0, which has a ReDoS in `Schema.TemplateLiteral` (GHSA-7589-6fvf-x4pw). Prisma only
+  decodes our own `prisma.config.ts` with it, so this is cheap insurance: drop the override once Prisma pins
+  `effect` ≥ 3.22.1. Left open on purpose: `glob` 13.0.6 and `minimatch` 10.2.6 inside `@nestjs/cli` 11.0.24 (build
+  time only, our own patterns; the fix needs `glob` 14, which the 11.x CLI does not take).
 
 ## 15. Decisions and deviations
 
