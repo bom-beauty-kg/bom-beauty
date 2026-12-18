@@ -3,6 +3,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useBulkProducts, useDeleteProduct, usePatchProduct } from '@/api/catalog';
+import { CopyLinkButton } from '@/components/copy-link';
 import { TableHead, TableRow } from '@/components/ui';
 import { selectClass, Toggle } from '@/components/ui/editor';
 import { MediaPreview } from '@/components/ui/media';
@@ -11,7 +12,7 @@ import { ConfirmDelete } from '@/features/products/product-editor';
 import { errorText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const COLUMNS = '36px 2.4fr 1fr .7fr .8fr .8fr 160px';
+const COLUMNS = '36px 2.4fr 1fr .7fr .8fr .8fr 204px';
 
 /** A click on the row opens the product, unless it landed on one of its own controls. */
 const onControl = (event: MouseEvent) =>
@@ -107,6 +108,12 @@ export function ProductList({
                 >
                   {copy.products.edit}
                 </Link>
+                <CopyLinkButton
+                  variant="icon"
+                  path={`/catalog/${product.slug}`}
+                  hidden={!product.published}
+                  name={product.name}
+                />
                 <ConfirmDelete
                   label={copy.product.delete}
                   title={copy.product.deleteNamed(product.name)}
@@ -169,6 +176,12 @@ export function ProductList({
               <ProductName
                 product={product}
                 detail={`${product.category.name} · ${formatKgs(product.priceKgs)}`}
+              />
+              <CopyLinkButton
+                variant="icon"
+                path={`/catalog/${product.slug}`}
+                hidden={!product.published}
+                name={product.name}
               />
               <Toggle
                 checked={product.inStock}

@@ -383,6 +383,26 @@ test('payments: the link to send, a WhatsApp order marked paid, the «Оплат
   await expect(page.getByRole('switch', { name: 'Принимать онлайн-оплату на сайте' })).toBeChecked();
 });
 
+test('share: product rows, «Оптовикам» and the sidebar copy site links with the Instagram tag (D55)', async () => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+
+  await page.goto('/products');
+  await page
+    .getByRole('button', { name: /^Скопировать ссылку: / })
+    .first()
+    .click();
+  await expect(page.getByText(/^Ссылка скопирована/).first()).toBeVisible();
+  expect(await copied()).toMatch(/\/catalog\/[a-z0-9-]+\?utm_source=instagram$/);
+
+  await page.goto('/wholesale');
+  await page.getByRole('button', { name: 'Скопировать ссылку', exact: true }).click();
+  expect(await copied()).toMatch(/\/wholesale\?utm_source=instagram$/);
+
+  await page.getByRole('button', { name: 'Ссылка на сайт' }).click();
+  expect(await copied()).toMatch(/:\d+\/\?utm_source=instagram$|\.[a-z]+\/\?utm_source=instagram$/);
+});
+
 test('logout returns to the login screen', async () => {
   await page.getByRole('button', { name: 'Выйти' }).click();
   await expect(page.getByRole('heading', { name: 'Вход в админ-панель' })).toBeVisible();

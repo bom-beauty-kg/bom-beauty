@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { usePatchProgram, usePrograms } from '@/api/catalog';
+import { CopyLinkButton } from '@/components/copy-link';
 import { Button, Card, PageHeader, TableHead, TableMessage, TableRow } from '@/components/ui';
 import { Toggle } from '@/components/ui/editor';
 import { MediaPreview } from '@/components/ui/media';
@@ -11,7 +12,7 @@ import { PlusIcon } from '@/features/products/products-page';
 import { errorText } from '@/lib/format';
 
 // Fits the ~930 px content column at 1280 px; narrower screens scroll the table.
-const COLUMNS = 'minmax(230px,2.4fr) .5fr .8fr .9fr .9fr .6fr 104px';
+const COLUMNS = 'minmax(230px,2.4fr) .5fr .8fr .9fr .9fr .6fr 148px';
 
 function StatusChip({ tone, children }: { tone: 'green' | 'grey' | 'red'; children: string }) {
   return (
@@ -59,10 +60,15 @@ export function ProgramsPage() {
   return (
     <>
       <PageHeader title={copy.programs.title} lead={copy.programs.lead}>
-        <Button onClick={() => void navigate('/programs/new')}>
-          <PlusIcon />
-          {copy.programs.add}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyLinkButton path="/programs" variant="outline">
+            {copy.share.programs}
+          </CopyLinkButton>
+          <Button onClick={() => void navigate('/programs/new')}>
+            <PlusIcon />
+            {copy.programs.add}
+          </Button>
+        </div>
       </PageHeader>
       <Card className="mt-6 overflow-x-auto">
         <div role="table" style={{ '--table-min': '900px' } as CSSProperties}>
@@ -138,12 +144,20 @@ export function ProgramsPage() {
                   )
                 }
               />
-              <Link
-                to={`/programs/${program.id}`}
-                className="flex h-[38px] items-center justify-center rounded-control border border-input bg-surface px-3.5 text-sm font-semibold hover:border-input-hover"
-              >
-                {copy.programs.edit}
-              </Link>
+              <span className="flex items-center gap-1.5">
+                <Link
+                  to={`/programs/${program.id}`}
+                  className="flex h-[38px] flex-1 items-center justify-center rounded-control border border-input bg-surface px-3.5 text-sm font-semibold hover:border-input-hover"
+                >
+                  {copy.programs.edit}
+                </Link>
+                <CopyLinkButton
+                  variant="icon"
+                  path={`/programs/${program.slug}`}
+                  hidden={!program.published}
+                  name={program.title}
+                />
+              </span>
             </TableRow>
           ))}
           {programs.isPending && <TableMessage>{copy.loading}</TableMessage>}

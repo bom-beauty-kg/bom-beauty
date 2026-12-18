@@ -13,4 +13,5 @@ export * from './plural';
 export * from './slug';
 export * from './text';
 export * from './search';
+export * from './share';
 export * from './time';

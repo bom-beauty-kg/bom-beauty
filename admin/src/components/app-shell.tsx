@@ -1,6 +1,7 @@
 import type { UserRole } from '@bom/shared';
 import { NavLink, Outlet } from 'react-router';
 import { Toaster } from 'sonner';
+import { CopyLinkButton, LinkIcon } from '@/components/copy-link';
 import { copy } from '@/content/copy';
 import { env } from '@/env';
 import { useLogout, useUser } from '@/features/auth/auth';
@@ -74,6 +75,12 @@ export function AppShell() {
             </span>
           </div>
           <div className="flex items-center gap-3">
+            <CopyLinkButton
+              path="/"
+              variant="icon"
+              name={new URL(env.VITE_SITE_URL).host}
+              className="border-line text-ink"
+            />
             <a
               href={env.VITE_SITE_URL}
               target="_blank"
@@ -124,6 +131,13 @@ export function AppShell() {
             {copy.openSite}
             <ExternalIcon />
           </a>
+          <CopyLinkButton
+            path="/"
+            className="flex h-[42px] items-center justify-between rounded-control border border-line px-3 text-sm font-semibold text-ink"
+          >
+            {copy.share.site}
+            <LinkIcon width={15} height={15} />
+          </CopyLinkButton>
           <div className="flex items-center gap-3 border-t border-line-2 px-2.5 pt-3.5">
             <span
               aria-hidden="true"

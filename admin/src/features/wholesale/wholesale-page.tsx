@@ -8,6 +8,7 @@ import {
 } from '@bom/shared';
 import { useContent } from '@/api/content';
 import { useProducts } from '@/api/catalog';
+import { CopyLinkButton } from '@/components/copy-link';
 import { inputClass, Spinner } from '@/components/ui';
 import { EditorHeader, FieldError, Panel, textareaClass } from '@/components/ui/editor';
 import { ImageSlot, PdfSlot, VideoSlot } from '@/components/ui/media';
@@ -55,14 +56,17 @@ function WholesaleForm({ content }: { content: AdminContent }) {
         dirty={dirty}
         onSave={submit}
         extra={
-          <a
-            href={`${env.VITE_SITE_URL}/wholesale`}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex h-11 items-center rounded-control border border-input bg-surface px-[18px] text-[15px] font-semibold hover:border-input-hover"
-          >
-            {copy.openSite}
-          </a>
+          <>
+            <CopyLinkButton path="/wholesale" variant="outline" />
+            <a
+              href={`${env.VITE_SITE_URL}/wholesale`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex h-11 items-center rounded-control border border-input bg-surface px-[18px] text-[15px] font-semibold hover:border-input-hover"
+            >
+              {copy.openSite}
+            </a>
+          </>
         }
       />
       <p className="mt-1 text-[15px] text-muted">{copy.wholesale.lead}</p>

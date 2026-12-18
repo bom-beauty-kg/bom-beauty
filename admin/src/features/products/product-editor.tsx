@@ -11,6 +11,7 @@ import {
   useProducts,
   useSaveProduct,
 } from '@/api/catalog';
+import { CopyLinkButton } from '@/components/copy-link';
 import { Button, Field, inputClass, Spinner } from '@/components/ui';
 import {
   EditorHeader,
@@ -255,6 +256,7 @@ function ProductForm({
               >
                 {copy.editor.openOnSite}
               </a>
+              <CopyLinkButton path={`/catalog/${product.slug}`} hidden={!product.published} />
             </>
           )
         }

@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useBrands, useCategories, useCreateCategory, useProducts } from '@/api/catalog';
+import { CopyLinkButton } from '@/components/copy-link';
 import { Button, Card, inputClass, PageHeader, Segmented, TableMessage } from '@/components/ui';
 import { copy } from '@/content/copy';
 import { BulkBar, ProductList, type Selection } from '@/features/products/product-list';
@@ -148,20 +149,25 @@ export function ProductsPage() {
         title={copy.products.title}
         lead={allProducts.data && categories.data ? copy.products.count(total, catCount) : undefined}
       >
-        <Button
-          onClick={() =>
-            void navigate({
-              pathname: '/products/new',
-              search: new URLSearchParams({
-                ...(category ? { category } : {}),
-                ...(brand ? { brand } : {}),
-              }).toString(),
-            })
-          }
-        >
-          <PlusIcon />
-          {copy.products.add}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyLinkButton path="/catalog" variant="outline">
+            {copy.share.catalog}
+          </CopyLinkButton>
+          <Button
+            onClick={() =>
+              void navigate({
+                pathname: '/products/new',
+                search: new URLSearchParams({
+                  ...(category ? { category } : {}),
+                  ...(brand ? { brand } : {}),
+                }).toString(),
+              })
+            }
+          >
+            <PlusIcon />
+            {copy.products.add}
+          </Button>
+        </div>
       </PageHeader>
 
       <Card className="mt-6 flex flex-col gap-3.5 px-5 py-[18px]">
