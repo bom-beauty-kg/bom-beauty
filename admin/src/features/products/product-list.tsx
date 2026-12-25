@@ -1,4 +1,4 @@
-import { formatKgs, type AdminProductRow, type ProductBulkAction } from '@bom/shared';
+import { formatDiscount, formatKgs, type AdminProductRow, type ProductBulkAction } from '@bom/shared';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -93,8 +93,14 @@ export function ProductList({
               <ProductName product={product} />
               <span className="text-sm text-muted">{product.category.name}</span>
               <span className="text-sm text-muted">{product.volume}</span>
-              <span className="text-[15px] font-semibold whitespace-nowrap">
-                {formatKgs(product.priceKgs)}
+              <span className="flex flex-col gap-0.5 whitespace-nowrap">
+                <span className="text-[15px] font-semibold">{formatKgs(product.priceKgs)}</span>
+                {product.oldPriceKgs !== null && product.discountPercent !== null && (
+                  <span className="flex items-center gap-1.5 text-xs text-muted">
+                    <s>{formatKgs(product.oldPriceKgs)}</s>
+                    <span className="font-semibold text-red">{formatDiscount(product.discountPercent)}</span>
+                  </span>
+                )}
               </span>
               <Toggle
                 checked={product.inStock}
@@ -175,7 +181,9 @@ export function ProductList({
               />
               <ProductName
                 product={product}
-                detail={`${product.category.name} · ${formatKgs(product.priceKgs)}`}
+                detail={`${product.category.name} · ${formatKgs(product.priceKgs)}${
+                  product.discountPercent === null ? '' : ` · ${formatDiscount(product.discountPercent)}`
+                }`}
               />
               <CopyLinkButton
                 variant="icon"

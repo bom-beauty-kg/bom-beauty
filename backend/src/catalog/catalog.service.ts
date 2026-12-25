@@ -23,13 +23,20 @@ import {
   videoSelect,
 } from '../common/media-refs';
 import { PrismaService } from '../prisma/prisma.service';
-import { productCardSelect, productOrder, toProductCard } from './catalog.selects';
+import {
+  productCardSelect,
+  productOffer,
+  productOrder,
+  productPriceSelect,
+  toProductCard,
+  type ProductPriceRow,
+} from './catalog.selects';
 import { offeredVariants, type VariantPrices } from './program-variants';
 import { loadQuizConfig } from './quiz-config';
 import { autoRelated, chosenRelatedSelect, programmedWithSelect } from './related-products';
 
 /** The product page also shows «О бренде». */
-const brandWithDescription = { select: { name: true, description: true } } as const;
+const brandWithDescription = { select: { name: true, description: true, discountPercent: true } } as const;
 
 const programCardSelect = {
   id: true,
@@ -54,7 +61,7 @@ const programCardSelect = {
         select: {
           slug: true,
           name: true,
-          priceKgs: true,
+          ...productPriceSelect,
           images: {
             orderBy: { order: 'asc' },
             take: 1,
@@ -257,10 +264,9 @@ export class CatalogService {
       cover: Parameters<typeof toImageRef>[0];
       items: {
         variant: ProgramVariant;
-        product: {
+        product: ProductPriceRow & {
           slug: string;
           name: string;
-          priceKgs: number;
           images: { alt: string; media: Parameters<typeof toImageRef>[0] }[];
         };
       }[];
@@ -275,7 +281,8 @@ export class CatalogService {
         slug: product.slug,
         image: toImageRef(product.images[0]?.media, product.images[0]?.alt || product.name),
       })),
-      sumKgs: items.reduce((sum, { product }) => sum + product.priceKgs, 0),
+      // «По отдельности» is what the products cost today, discounts included (D56).
+      sumKgs: items.reduce((sum, { product }) => sum + productOffer(product).priceKgs, 0),
     }));
     const standard = variants.find((v) => v.variant === 'standard');
     return {

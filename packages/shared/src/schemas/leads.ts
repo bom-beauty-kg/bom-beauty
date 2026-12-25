@@ -14,6 +14,8 @@ export const quizAnswersSchema = z.object({
 export const wholesaleAnswersSchema = z.object({
   buyer: z.enum(WHOLESALE_BUYERS).optional(),
   country: z.enum(WHOLESALE_COUNTRIES).optional(),
+  /** The «Каталог для косметологов» card whose «Узнать цену» opened the request (D57). */
+  product: z.string().trim().min(1).max(120).optional(),
 });
 
 /** POST /leads/quiz: the quiz result handed to WhatsApp. */

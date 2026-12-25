@@ -1,4 +1,4 @@
-import { nameKey } from '@bom/shared';
+import { DISCOUNT_PERCENT_MAX, nameKey } from '@bom/shared';
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -14,21 +14,27 @@ import { Button, Field, inputClass } from '@/components/ui';
 import { selectClass } from '@/components/ui/editor';
 import { copy } from '@/content/copy';
 import { errorText } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export interface TaxonomyItem {
   id: string;
   name: string;
   /** All products of the category or brand. */
   count: number;
+  /** A brand's discount on its products (D56); 0 or absent means none. */
+  discountPercent?: number;
 }
 
 export type TaxonomyChange =
-  { type: 'renamed'; name: string } | { type: 'merged'; into: TaxonomyItem } | { type: 'deleted' };
+  | { type: 'renamed'; name: string }
+  | { type: 'merged'; into: TaxonomyItem }
+  | { type: 'deleted' }
+  | { type: 'discount'; percent: number };
 
 /**
  * Settings of one category or brand (owner request 2026-10-27; not in the design): rename, merge into another (its
  * products move there and it is deleted, which is how duplicates like «Dr. SGN» / «Dr.SGN» get fixed) and delete
- * when empty.
+ * when empty. A brand also has its discount (owner request 2026-12-25, D56).
  */
 export function TaxonomyDialog({
   kind,
@@ -87,6 +93,9 @@ function TaxonomyForm({
   const [name, setName] = useState(item.name);
   const [intoId, setIntoId] = useState('');
   const [asking, setAsking] = useState(false);
+  const currentDiscount = item.discountPercent ?? 0;
+  const [discount, setDiscount] = useState(currentDiscount ? String(currentDiscount) : '');
+  const nextDiscount = Math.min(Number(discount) || 0, DISCOUNT_PERCENT_MAX);
   const busy = [rename, renameBrand, merge, mergeBrand, remove, removeBrand].some((m) => m.isPending);
   const onError = (error: unknown) => toast.error(errorText(error));
 
@@ -111,6 +120,17 @@ function TaxonomyForm({
     if (category) rename.mutate({ id: item.id, name: trimmed }, done);
     else renameBrand.mutate({ id: item.id, name: trimmed }, done);
   };
+  const saveDiscount = (percent: number) =>
+    renameBrand.mutate(
+      { id: item.id, name: item.name, discountPercent: percent },
+      {
+        onSuccess: () => {
+          toast.success(percent ? copy.taxonomy.discountSaved(percent) : copy.taxonomy.discountRemoved);
+          onDone({ type: 'discount', percent });
+        },
+        onError,
+      },
+    );
   const mergeInto = () => {
     if (!into) return;
     const done = {
@@ -187,6 +207,48 @@ function TaxonomyForm({
           {copy.taxonomy.rename}
         </Button>
       </form>
+
+      {!category && (
+        <form
+          className="flex flex-col gap-2.5 border-t border-line pt-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (nextDiscount !== currentDiscount) saveDiscount(nextDiscount);
+          }}
+        >
+          <span className="text-[15px] font-semibold">{copy.taxonomy.discount}</span>
+          <span className="text-[13px] leading-normal text-muted">{copy.taxonomy.discountHint}</span>
+          <Field label={copy.taxonomy.discountLabel}>
+            <span className="relative block max-w-[160px]">
+              <input
+                value={discount}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setDiscount(
+                    digits && Number(digits) > DISCOUNT_PERCENT_MAX ? String(DISCOUNT_PERCENT_MAX) : digits,
+                  );
+                }}
+                inputMode="numeric"
+                placeholder="0"
+                className={cn(inputClass, 'pr-9')}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[15px] text-muted">
+                %
+              </span>
+            </span>
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="outline" disabled={busy || nextDiscount === currentDiscount}>
+              {copy.taxonomy.discountSave}
+            </Button>
+            {currentDiscount > 0 && (
+              <Button variant="ghost" disabled={busy} onClick={() => saveDiscount(0)}>
+                {copy.taxonomy.discountRemove}
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
 
       {targets.length > 0 && (
         <div className="flex flex-col gap-2.5 border-t border-line pt-5">

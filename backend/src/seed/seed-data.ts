@@ -1,6 +1,7 @@
 // Demo catalog and texts taken verbatim from design/Bom Beauty Prototype.dc.html (P, PROGRAMS, page copy) and
 // design/BomAdmin.dc.html (PROGRAMS0 descriptions). The owner replaces it in the admin (docs/HANDOFF.md).
 import {
+  PRO_CATALOG_DEFAULTS,
   PROGRAMS_TEXT_DEFAULTS,
   type ContentValue,
   type ExtraProgramVariant,
@@ -637,6 +638,8 @@ export const WHOLESALE_CONTENT: Omit<ContentValue<'wholesale'>, 'featuredProduct
   protocolsMediaId: null,
   portraitMediaId: null,
   videoId: null,
+  // «Каталог для косметологов» starts empty: the owner adds her preparations in the admin (D57).
+  proCatalog: { ...PRO_CATALOG_DEFAULTS, items: [] },
 };
 
 // Our own texts below (not in the design): no em-dashes; gaps marked [...] and listed in docs/HANDOFF.md.

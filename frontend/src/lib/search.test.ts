@@ -111,6 +111,8 @@ const card = (slug: string, name: string, brand: string, category: string): Prod
   volume: '150 мл',
   purpose: '',
   priceKgs: 1000,
+  oldPriceKgs: null,
+  discountPercent: null,
   badge: null,
   inStock: true,
   bestseller: false,

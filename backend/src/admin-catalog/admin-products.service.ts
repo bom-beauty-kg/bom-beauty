@@ -26,6 +26,7 @@ import {
 import type { Env } from '../config/env';
 import { ENV } from '../config/env.module';
 import type { Prisma } from '../generated/prisma/client';
+import { productOffer } from '../catalog/catalog.selects';
 import { autoRelatedOf } from '../catalog/related-products';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -45,10 +46,11 @@ const rowSelect = {
   name: true,
   volume: true,
   priceKgs: true,
+  discountPercent: true,
   badge: true,
   inStock: true,
   published: true,
-  brand: { select: { name: true } },
+  brand: { select: { name: true, discountPercent: true } },
   category: { select: { id: true, name: true } },
   images: { orderBy: { order: 'asc' }, take: 1, select: { media: { select: imageMediaSelect } } },
   // One row per program variant that lists the product; programCount counts programs.
@@ -63,6 +65,7 @@ const detailSelect = {
   categoryId: true,
   volume: true,
   priceKgs: true,
+  discountPercent: true,
   purpose: true,
   description: true,
   howToUse: true,
@@ -76,12 +79,20 @@ const detailSelect = {
   seoTitle: true,
   seoDescription: true,
   updatedAt: true,
-  brand: { select: { name: true, description: true } },
+  brand: { select: { name: true, description: true, discountPercent: true } },
   images: { orderBy: { order: 'asc' }, select: { media: { select: adminMediaSelect } } },
   video: { select: adminVideoSelect },
   programItems: { select: { program: { select: { id: true, title: true } } } },
   related: { orderBy: { order: 'asc' }, select: { relatedId: true } },
 } satisfies Prisma.ProductSelect;
+
+const brandSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  description: true,
+  discountPercent: true,
+} satisfies Prisma.BrandSelect;
 
 // Product changes show on product pages, program pages (item lists) and the wholesale block.
 const productTags = (...slugs: string[]) => [
@@ -208,11 +219,12 @@ export class AdminProductsService {
     const rows = await this.prisma.brand.findMany({
       where: q ? { name: { contains: q, mode: 'insensitive' } } : {},
       orderBy: { name: 'asc' },
-      select: { id: true, slug: true, name: true, description: true, _count: { select: { products: true } } },
+      select: { ...brandSelect, _count: { select: { products: true } } },
     });
     return rows.map(({ _count, ...row }) => ({ ...row, count: _count.products }));
   }
 
+  /** Renames the brand and, when the request carries one, sets its discount (D56). */
   async renameBrand(id: string, input: BrandInput, actor: Actor): Promise<AdminBrand> {
     const same = await this.brandByKey(input.name, id);
     if (same) {
@@ -220,12 +232,30 @@ export class AdminProductsService {
         name: 'brand.name.taken',
       });
     }
-    const row = await this.prisma.brand
-      .update({ where: { id }, data: { name: input.name }, select: { id: true } })
-      .catch(() => null);
-    if (!row) throw notFound('Бренд не найден');
-    await this.audit.log({ ...this.actorEntry(actor), entity: 'brand', entityId: id, action: 'update' });
-    this.revalidator.revalidate([SITE_TAGS.products, SITE_TAGS.content]);
+    const before = await this.prisma.brand.findUnique({ where: { id }, select: { discountPercent: true } });
+    if (!before) throw notFound('Бренд не найден');
+    const discountPercent = input.discountPercent ?? before.discountPercent;
+    await this.prisma.brand.update({
+      where: { id },
+      data: { name: input.name, discountPercent },
+      select: { id: true },
+    });
+    const repriced = discountPercent !== before.discountPercent;
+    await this.audit.log({
+      ...this.actorEntry(actor),
+      entity: 'brand',
+      entityId: id,
+      action: 'update',
+      ...(repriced
+        ? { diff: { discountPercent: { from: before.discountPercent, to: discountPercent } } }
+        : {}),
+    });
+    // A brand discount changes its products' prices, and with them the programs' «По отдельности».
+    this.revalidator.revalidate([
+      SITE_TAGS.products,
+      SITE_TAGS.content,
+      ...(repriced ? [SITE_TAGS.programs] : []),
+    ]);
     return this.brand(id);
   }
 
@@ -265,14 +295,15 @@ export class AdminProductsService {
       action: 'merge',
       diff: { from: from.name, into: into.name, products: moved.count },
     });
-    this.revalidator.revalidate([SITE_TAGS.products, SITE_TAGS.content]);
+    // The moved products take the target brand's discount (D56).
+    this.revalidator.revalidate([SITE_TAGS.products, SITE_TAGS.content, SITE_TAGS.programs]);
     return this.brand(intoId);
   }
 
   private async brand(id: string): Promise<AdminBrand> {
     const row = await this.prisma.brand.findUnique({
       where: { id },
-      select: { id: true, slug: true, name: true, description: true, _count: { select: { products: true } } },
+      select: { ...brandSelect, _count: { select: { products: true } } },
     });
     if (!row) throw notFound('Бренд не найден');
     const { _count, ...rest } = row;
@@ -320,7 +351,7 @@ export class AdminProductsService {
       brand: row.brand.name,
       category: row.category,
       volume: row.volume,
-      priceKgs: row.priceKgs,
+      ...productOffer(row),
       badge: row.badge,
       inStock: row.inStock,
       published: row.published,
@@ -343,6 +374,8 @@ export class AdminProductsService {
       categoryId: row.categoryId,
       volume: row.volume,
       priceKgs: row.priceKgs,
+      discountPercent: row.discountPercent,
+      brandDiscountPercent: row.brand.discountPercent,
       purpose: row.purpose,
       description: row.description,
       howToUse: row.howToUse,
@@ -608,6 +641,7 @@ export class AdminProductsService {
       categoryId: input.categoryId,
       volume: input.volume,
       priceKgs: input.priceKgs,
+      discountPercent: input.discountPercent,
       purpose: input.purpose,
       description: input.description,
       howToUse: input.howToUse,

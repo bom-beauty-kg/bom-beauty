@@ -67,6 +67,7 @@ function contentRefs(key: ContentKey, data: ContentValue<ContentKey>) {
     if (wholesale.portraitMediaId) media.push(wholesale.portraitMediaId);
     if (wholesale.videoId) videos.push(wholesale.videoId);
     products.push(...wholesale.featuredProductIds);
+    for (const item of wholesale.proCatalog.items) if (item.imageMediaId) media.push(item.imageMediaId);
   }
   return { media, videos, products };
 }

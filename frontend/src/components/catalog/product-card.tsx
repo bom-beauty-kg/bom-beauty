@@ -6,9 +6,9 @@ import { AddToCart } from '../cart/add-to-cart';
 import { ProductVideoButton } from './product-client';
 import type { CartProduct } from '../cart/cart';
 import { BbImage, PhotoPlaceholder } from '../bb-image';
-import { Price } from '../currency';
 import { SparkleIcon } from '../icons';
 import { card } from '../ui';
+import { DiscountBadge, ProductPrice } from './product-price';
 
 /** What the cart keeps of a product (no blur placeholder, to keep every page's payload small). */
 export const cartProduct = (product: ProductCardData): CartProduct => ({
@@ -20,12 +20,23 @@ export const cartProduct = (product: ProductCardData): CartProduct => ({
   image: product.image ? { ...product.image, blurDataUrl: null } : null,
 });
 
-/** White badge on a product photo: «Новинка» or the product's own label (design: bdg). */
-export function ProductBadge({ label }: { label: string }) {
+/**
+ * Labels on a product photo, top left: the discount first (D56), then the white «Новинка» or the product's own label
+ * (design: bdg). Stacked, so two labels never reach the play button on the right.
+ */
+export function ProductBadges({ product }: { product: Pick<ProductCardData, 'badge' | 'discountPercent'> }) {
+  if (!product.badge && product.discountPercent === null) return null;
   return (
-    <span className="absolute top-2 left-2 z-[1] inline-flex h-6 items-center gap-1 rounded-full bg-surface px-[9px] text-xs font-semibold whitespace-nowrap text-accent-ink shadow-[0_2px_8px_rgba(14,14,44,.12)]">
-      <SparkleIcon size={10} />
-      {label}
+    <span className="absolute top-2 left-2 z-[1] flex flex-col items-start gap-1">
+      {product.discountPercent !== null && (
+        <DiscountBadge percent={product.discountPercent} className="shadow-[0_2px_8px_rgba(14,14,44,.12)]" />
+      )}
+      {product.badge && (
+        <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface px-[9px] text-xs font-semibold whitespace-nowrap text-accent-ink shadow-[0_2px_8px_rgba(14,14,44,.12)]">
+          <SparkleIcon size={10} />
+          {product.badge}
+        </span>
+      )}
     </span>
   );
 }
@@ -44,14 +55,14 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
             priority={priority}
             placeholder={<PhotoPlaceholder label={copy.common.productPhoto} />}
           />
-          {product.badge && <ProductBadge label={product.badge} />}
+          <ProductBadges product={product} />
         </span>
         <span className="flex flex-1 flex-col px-1.5 pt-3">
           <span className="text-[13px] text-muted">{product.brand}</span>
           <span className="mt-[3px] text-base leading-[1.3] font-semibold">{product.name}</span>
           <span className="mt-1 text-sm leading-[1.4] text-muted">{product.purpose}</span>
-          <span className="mt-auto pt-3 text-[17px] font-semibold tracking-[-0.01em] whitespace-nowrap">
-            <Price kgs={product.priceKgs} />
+          <span className="mt-auto pt-3">
+            <ProductPrice product={product} className="text-[17px] font-semibold tracking-[-0.01em]" />
           </span>
         </span>
       </Link>

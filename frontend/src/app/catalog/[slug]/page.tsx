@@ -6,7 +6,7 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { cartProduct } from '@/components/catalog/product-card';
 import { ProductBackLink, ProductGallery, ProductOrder } from '@/components/catalog/product-client';
 import { ProductRail } from '@/components/catalog/product-rail';
-import { Price } from '@/components/currency';
+import { DiscountBadge, ProductPrice } from '@/components/catalog/product-price';
 import { ArrowRightIcon, SparkleIcon } from '@/components/icons';
 import { JsonLd } from '@/components/json-ld';
 import { card } from '@/components/ui';
@@ -88,8 +88,15 @@ export default async function ProductPage({ params }: Params) {
               {product.name}
             </h1>
             <p className="mt-2 text-base leading-normal text-muted">{product.purpose}</p>
-            <span className="mt-3.5 text-[28px] font-semibold tracking-[-0.03em]">
-              <Price kgs={product.priceKgs} />
+            <span className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <ProductPrice
+                product={product}
+                className="text-[28px] font-semibold tracking-[-0.03em]"
+                oldClassName="text-[17px]"
+              />
+              {product.discountPercent !== null && (
+                <DiscountBadge percent={product.discountPercent} className="h-7 px-2.5 text-[13px]" />
+              )}
             </span>
             <span className="mt-2 flex items-center gap-2 text-sm text-muted">
               <span className={cn('size-[7px] rounded-full', product.inStock ? 'bg-stock' : 'bg-preorder')} />

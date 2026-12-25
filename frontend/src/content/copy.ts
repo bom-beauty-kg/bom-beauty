@@ -182,6 +182,10 @@ export const copy = {
     more: 'Больше',
     orderFor: (price: string) => `Заказать · ${price}`,
     backTo: { catalog: 'Каталог', program: 'К программе' },
+    /** Read by screen readers next to the prices and the «−15%» label of a discounted product (D56). */
+    salePrice: 'Цена со скидкой:',
+    oldPrice: 'Цена без скидки:',
+    discount: 'Скидка',
     gallery: 'Фото товара',
     media: 'Фото и видео товара',
     videoSlide: 'Видео',
@@ -217,6 +221,11 @@ export const copy = {
     phonePendingHint: 'Номер появится после подтверждения Нурайым',
     stickyCta: 'Получить прайс в WhatsApp',
     videoBadge: (minutes: number) => `Видео · ${minutes} мин`,
+    /** «Каталог для косметологов» (owner request 2026-12-25, D57). */
+    proSections: 'Разделы каталога',
+    proAskPrice: 'Узнать цену',
+    proMore: 'Читать полностью',
+    proLess: 'Свернуть',
   },
   order: {
     title: 'Оформление заказа',
@@ -328,6 +337,11 @@ export const copy = {
     doneTitle: 'Запрос отправлен',
     doneText: 'Нурайым ответит в WhatsApp, пришлёт оптовый прайс и поможет подобрать ассортимент',
     back: 'Вернуться на страницу',
+    /** Opened from a card of «Каталог для косметологов» (D57). */
+    productTitle: 'Цена и условия',
+    productLead: 'Нурайым пришлёт цену и условия поставки в WhatsApp',
+    productLabel: 'Препарат',
+    productSubmit: 'Узнать цену в WhatsApp',
     eta: (air: string, sea: string) => `Под заказ: авиа — ${air} дней, контейнер — ${sea} дней`,
     etaMoscow: (air: string, sea: string) => `Москва, под заказ: авиа — ${air} дней, контейнер — ${sea} дней`,
   },

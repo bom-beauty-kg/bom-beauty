@@ -46,6 +46,7 @@ function refIds(key: ContentKey, data: ContentValue<ContentKey>): RefIds {
     if (wholesale.portraitMediaId) ids.images.push(wholesale.portraitMediaId);
     if (wholesale.videoId) ids.videos.push(wholesale.videoId);
     ids.products.push(...wholesale.featuredProductIds);
+    for (const item of wholesale.proCatalog.items) if (item.imageMediaId) ids.images.push(item.imageMediaId);
   }
   return ids;
 }

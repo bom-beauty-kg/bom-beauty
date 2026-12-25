@@ -61,8 +61,14 @@ export function useMergeCategory() {
 export function useRenameBrand() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      unwrap(api.PUT('/v1/admin/brands/{id}', { params: { path: { id } }, body: { name } })),
+    // Without discountPercent the brand's discount stays as it is (D56).
+    mutationFn: ({ id, name, discountPercent }: { id: string; name: string; discountPercent?: number }) =>
+      unwrap(
+        api.PUT('/v1/admin/brands/{id}', {
+          params: { path: { id } },
+          body: { name, ...(discountPercent === undefined ? {} : { discountPercent }) },
+        }),
+      ),
     onSuccess: () => invalidateTaxonomy(queryClient),
   });
 }

@@ -171,6 +171,12 @@ describe('wholesale content', () => {
       videoId: null,
     });
     expect(parsed.protocolsMediaId).toBeNull();
+    // Saved before «Каталог для косметологов» (D57): the section starts empty with its default heading.
+    expect(parsed.proCatalog).toEqual({
+      title: 'Каталог для *косметологов*',
+      lead: 'Препараты для кабинета. Цены и условия пришлю лично в WhatsApp.',
+      items: [],
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { filterSearch, nameKey, type AdminProductRow } from '@bom/shared';
+import { filterSearch, formatDiscount, nameKey, type AdminProductRow } from '@bom/shared';
 import { useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -12,9 +12,11 @@ import { errorText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** Quick filters for filling the catalog: what still lacks a photo, what is hidden, what is out of stock. */
-const SHOWS = ['all', 'nophoto', 'hidden', 'out'] as const;
+const SHOWS = ['all', 'sale', 'nophoto', 'hidden', 'out'] as const;
 type Show = (typeof SHOWS)[number];
 const SHOW_FILTERS: Record<Exclude<Show, 'all'>, (product: AdminProductRow) => boolean> = {
+  // On sale through its own discount or its brand's (D56).
+  sale: (product) => product.discountPercent !== null,
   nophoto: (product) => !product.image,
   hidden: (product) => !product.published,
   out: (product) => !product.inStock,
@@ -90,7 +92,12 @@ export function ProductsPage() {
   );
   // Every brand, also those without products (so they can be deleted); counts follow the category filter.
   const brandItems: TaxonomyItem[] =
-    brandList.data?.map((item) => ({ id: item.id, name: item.name, count: item.count })) ??
+    brandList.data?.map((item) => ({
+      id: item.id,
+      name: item.name,
+      count: item.count,
+      discountPercent: item.discountPercent,
+    })) ??
     [...new Set((allProducts.data ?? []).map((product) => product.brand))].map((name) => ({
       id: '',
       name,
@@ -242,6 +249,7 @@ export function ProductsPage() {
                     key={chip.name ?? 'all'}
                     label={chip.label}
                     count={chip.count}
+                    {...(item?.discountPercent ? { discountPercent: item.discountPercent } : {})}
                     on={chip.name === brand}
                     onSelect={() => setParam('brand', chip.name)}
                     {...(item ? { onManage: () => setEditing({ kind: 'brand', item }) } : {})}
@@ -334,12 +342,15 @@ export function ProductsPage() {
 function FilterChip({
   label,
   count,
+  discountPercent,
   on,
   onSelect,
   onManage,
 }: {
   label: string;
   count: number;
+  /** The brand's discount (D56), shown on its chip. */
+  discountPercent?: number;
   on: boolean;
   onSelect: () => void;
   onManage?: () => void;
@@ -360,6 +371,18 @@ function FilterChip({
       >
         {label}
         <span className="font-normal opacity-70">{count}</span>
+        {discountPercent ? (
+          <span
+            title={copy.taxonomy.discountChip(discountPercent)}
+            className={cn(
+              'rounded-full px-1.5 py-0.5 text-xs leading-none font-semibold',
+              on ? 'bg-white/20 text-white' : 'bg-red-soft text-red',
+            )}
+          >
+            <span className="sr-only">{copy.taxonomy.discountChip(discountPercent)}</span>
+            <span aria-hidden="true">{formatDiscount(discountPercent)}</span>
+          </span>
+        ) : null}
       </button>
       {onManage && (
         <button

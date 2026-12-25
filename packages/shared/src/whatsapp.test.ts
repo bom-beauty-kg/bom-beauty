@@ -84,6 +84,12 @@ describe('WhatsApp messages', () => {
     expect(buildWholesaleMessage({ country: 'kz' })).toContain('\n\nДоставка в Казахстан.');
   });
 
+  it('wholesale message names the preparation asked about', () => {
+    expect(buildWholesaleMessage({ product: 'Rejuran Healer', buyer: 'cosmo' })).toBe(
+      'Здравствуйте, Нурайым! Интересует препарат «Rejuran Healer». Подскажите, пожалуйста, цену и условия.\n\nЯ косметолог.',
+    );
+  });
+
   it('quiz message lists the four answers and the suggested programs', () => {
     const text = buildQuizMessage(
       { goal: 'acne', skin: 'combo', exp: 'some', age: '25' },

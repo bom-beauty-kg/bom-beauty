@@ -139,53 +139,57 @@ model Category {
 }
 
 model Brand {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  slug        String    @unique
-  name        String    @unique
+  id              String    @id @default(uuid(7)) @db.Uuid
+  slug            String    @unique
+  name            String    @unique
   /// «О бренде» on every product page of the brand, above «Описание»; empty hides the block.
-  description String    @default("")
-  products    Product[]
+  description     String    @default("")
+  /// Discount on every product of the brand without a percent of its own (D56); 0 means none.
+  discountPercent Int       @default(0) @map("discount_percent")
+  products        Product[]
 
   @@map("brands")
 }
 
 model Product {
-  id             String           @id @default(uuid(7)) @db.Uuid
-  slug           String           @unique
-  name           String
-  shortName      String?          @map("short_name")
-  brandId        String           @map("brand_id") @db.Uuid
-  brand          Brand            @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  categoryId     String           @map("category_id") @db.Uuid
-  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  volume         String           @default("")
-  priceKgs       Int              @map("price_kgs")
-  purpose        String           @default("")
-  description    String           @default("")
-  howToUse       String           @default("") @map("how_to_use")
-  inci           String?
-  badge          String?
-  inStock        Boolean          @default(true) @map("in_stock")
-  published      Boolean          @default(true)
+  id              String           @id @default(uuid(7)) @db.Uuid
+  slug            String           @unique
+  name            String
+  shortName       String?          @map("short_name")
+  brandId         String           @map("brand_id") @db.Uuid
+  brand           Brand            @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  categoryId      String           @map("category_id") @db.Uuid
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  volume          String           @default("")
+  priceKgs        Int              @map("price_kgs")
+  /// The product's own discount (D56). Null: its brand's applies. 0: full price even while the brand is on sale.
+  discountPercent Int?             @map("discount_percent")
+  purpose         String           @default("")
+  description     String           @default("")
+  howToUse        String           @default("") @map("how_to_use")
+  inci            String?
+  badge           String?
+  inStock         Boolean          @default(true) @map("in_stock")
+  published       Boolean          @default(true)
   // Home page rails ("На главной странице" in the editor). isNew also shows the «Новинка» label everywhere.
-  bestseller     Boolean          @default(false)
-  seoulChoice    Boolean          @default(false) @map("seoul_choice")
-  isNew          Boolean          @default(false) @map("is_new")
-  order          Int              @default(0)
-  seoTitle       String?          @map("seo_title")
-  seoDescription String?          @map("seo_description")
+  bestseller      Boolean          @default(false)
+  seoulChoice     Boolean          @default(false) @map("seoul_choice")
+  isNew           Boolean          @default(false) @map("is_new")
+  order           Int              @default(0)
+  seoTitle        String?          @map("seo_title")
+  seoDescription  String?          @map("seo_description")
   /// Product video (owner request 2026-10-27), played from the gallery and the catalog card.
-  videoId        String?          @map("video_id") @db.Uuid
-  video          Video?           @relation("ProductVideo", fields: [videoId], references: [id], onDelete: SetNull)
-  images         ProductImage[]
-  programItems   ProgramItem[]
-  routineSteps   ProgramStep[]
-  orderLines     OrderLine[]
+  videoId         String?          @map("video_id") @db.Uuid
+  video           Video?           @relation("ProductVideo", fields: [videoId], references: [id], onDelete: SetNull)
+  images          ProductImage[]
+  programItems    ProgramItem[]
+  routineSteps    ProgramStep[]
+  orderLines      OrderLine[]
   /// «С этим средством ещё берут» chosen for this product, and the products that chose this one.
-  related        ProductRelated[] @relation("RelatedFrom")
-  relatedOf      ProductRelated[] @relation("RelatedTo")
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  related         ProductRelated[] @relation("RelatedFrom")
+  relatedOf       ProductRelated[] @relation("RelatedTo")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([categoryId, published])
   @@index([brandId])
