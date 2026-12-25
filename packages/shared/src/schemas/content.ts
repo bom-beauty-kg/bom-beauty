@@ -57,6 +57,34 @@ export const homeContentSchema = z.object({
     .default(PROGRAMS_TEXT_DEFAULTS),
 });
 
+/** How many preparations «Каталог для косметологов» holds. */
+export const PRO_CATALOG_MAX = 80;
+
+/**
+ * One preparation of «Каталог для косметологов» on the wholesale page (owner request 2026-12-25, D57): a card with a
+ * photo and a description, no price and no order. «Узнать цену» opens the price request with its name.
+ */
+export const proCatalogItemSchema = z.object({
+  /** Made in the admin when the card is added; keeps list rows stable while the owner reorders them. */
+  id: z.uuid(),
+  name: z.string().trim().min(1, 'pro.name.required').max(120, 'text.too_long'),
+  /** Heading the cards are grouped under («Биоревитализанты»); empty for a catalog without sections. */
+  group: text(60),
+  /** Manufacturer or brand, above the name. */
+  brand: text(60),
+  /** Volume or pack («1 мл × 2 шприца»). */
+  volume: text(60),
+  description: text(2000),
+  imageMediaId: z.uuid().nullable(),
+});
+export type ProCatalogItem = z.infer<typeof proCatalogItemSchema>;
+
+export const PRO_CATALOG_DEFAULTS = {
+  title: 'Каталог для *косметологов*',
+  lead: 'Препараты для кабинета. Цены и условия пришлю лично в WhatsApp.',
+  items: [],
+} as const;
+
 export const wholesaleContentSchema = z.object({
   /** Phone for calls; empty until Нурайым confirms the number. */
   phone: text(40),
@@ -90,6 +118,14 @@ export const wholesaleContentSchema = z.object({
   /** Portrait in the "Обо мне" block, shown until a video is uploaded. */
   portraitMediaId: z.uuid().nullable().default(null),
   videoId: z.uuid().nullable(),
+  /** «Каталог для косметологов» (D57); the section shows once it has a card. */
+  proCatalog: z
+    .object({
+      title: text(120),
+      lead: text(300),
+      items: z.array(proCatalogItemSchema).max(PRO_CATALOG_MAX, 'pro.items.max'),
+    })
+    .default({ ...PRO_CATALOG_DEFAULTS, items: [] }),
 });
 
 export const deliveryContentSchema = z.object({

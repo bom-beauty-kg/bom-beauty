@@ -1,6 +1,7 @@
 import { z } from '../zod';
 import { PROGRAM_VARIANTS, USER_ROLES } from '../enums';
 import { BADGES } from '../labels';
+import { DISCOUNT_PERCENT_MAX } from '../discount';
 import { PRODUCT_IMAGES_MAX, PRODUCT_RELATED_MAX } from '../limits';
 import { fileRefSchema, imageRefSchema, slugSchema } from './common';
 import { quizKeySchema } from './quiz';
@@ -20,6 +21,12 @@ const price = z
   .int('price.integer')
   .min(1, 'price.required')
   .max(10_000_000, 'price.too_big');
+/** A discount in whole percent (D56); 0 means none. */
+const discountPercent = z
+  .number({ error: 'discount.invalid' })
+  .int('discount.invalid')
+  .min(0, 'discount.invalid')
+  .max(DISCOUNT_PERCENT_MAX, 'discount.too_big');
 
 /** Uploaded media as the admin sees it: processing state plus a preview when ready. */
 export const adminMediaSchema = z.object({
@@ -66,6 +73,8 @@ export const brandOptionSchema = z.object({
   name: z.string(),
   /** «О бренде», shared by every product of the brand. */
   description: z.string(),
+  /** Discount on every product of the brand that has no percent of its own (D56); 0 means none. */
+  discountPercent: z.number().int().default(0),
   /** Products of the brand (all of them, published or not). */
   count: z.number().int(),
 });
@@ -73,6 +82,8 @@ export type AdminBrand = z.infer<typeof brandOptionSchema>;
 
 export const brandInputSchema = z.object({
   name: z.string().trim().min(1, 'brand.name.required').max(60, 'text.too_long'),
+  /** Left out: the brand's discount stays as it is. */
+  discountPercent: discountPercent.optional(),
 });
 export type BrandInput = z.infer<typeof brandInputSchema>;
 
@@ -97,7 +108,13 @@ export const productInputSchema = z.object({
   brandDescription: z.string().trim().max(2000, 'text.too_long').nullable().default(null),
   categoryId: z.uuid('product.category.required'),
   volume: text(40),
+  /** The full price; the site shows it crossed out while a discount applies. */
   priceKgs: price,
+  /**
+   * The product's own discount (D56). Null: the brand's discount applies, if it has one. 0: full price even while the
+   * brand is on sale.
+   */
+  discountPercent: discountPercent.nullable().default(null),
   purpose: text(160),
   description: text(4000),
   howToUse: text(2000),
@@ -159,7 +176,12 @@ export const adminProductRowSchema = z.object({
   brand: z.string(),
   category: z.object({ id: z.uuid(), name: z.string() }),
   volume: z.string(),
+  /** What the customer pays (after the discount, D56). */
   priceKgs: z.number().int(),
+  /** The full price while a discount applies, otherwise null. */
+  oldPriceKgs: z.number().int().nullable().default(null),
+  /** The percent that applies (the product's own, otherwise its brand's); null without a discount. */
+  discountPercent: z.number().int().nullable().default(null),
   badge: z.string().nullable(),
   inStock: z.boolean(),
   published: z.boolean(),
@@ -178,7 +200,12 @@ export const adminProductSchema = z.object({
   brandDescription: z.string(),
   categoryId: z.uuid(),
   volume: z.string(),
+  /** The full price, as the owner typed it. */
   priceKgs: z.number().int(),
+  /** The product's own discount; null when it follows its brand (D56). */
+  discountPercent: z.number().int().nullable().default(null),
+  /** The discount of the product's brand; 0 means none. */
+  brandDiscountPercent: z.number().int().default(0),
   purpose: z.string(),
   description: z.string(),
   howToUse: z.string(),

@@ -5,10 +5,10 @@ import { copy } from '@/content/copy';
 import { cn } from '@/lib/cn';
 import { AddToCart } from '../cart/add-to-cart';
 import { BbImage, PhotoPlaceholder } from '../bb-image';
-import { Price } from '../currency';
 import { ArrowRightIcon } from '../icons';
 import { card } from '../ui';
-import { ProductBadge } from './product-card';
+import { ProductBadges } from './product-card';
+import { ProductPrice } from './product-price';
 
 /** 164 px product card of the horizontal rails (design: bestRail, freshRail, seoulRail, relRail). */
 export function RailCard({ product, buttonLabel }: { product: ProductCard; buttonLabel?: string }) {
@@ -25,13 +25,13 @@ export function RailCard({ product, buttonLabel }: { product: ProductCard; butto
             alt={product.name}
             placeholder={<PhotoPlaceholder label={copy.common.productPhoto} />}
           />
-          {product.badge && <ProductBadge label={product.badge} />}
+          <ProductBadges product={product} />
         </span>
         <span className="flex flex-1 flex-col px-1 pt-2.5">
           <span className="text-[13px] text-muted">{product.brand}</span>
           <span className="mt-0.5 text-[15px] leading-[1.3] font-semibold">{product.name}</span>
-          <span className="mt-auto pt-2.5 text-base font-semibold tracking-[-0.01em] whitespace-nowrap">
-            <Price kgs={product.priceKgs} />
+          <span className="mt-auto pt-2.5">
+            <ProductPrice product={product} className="text-base font-semibold tracking-[-0.01em]" />
           </span>
         </span>
       </Link>

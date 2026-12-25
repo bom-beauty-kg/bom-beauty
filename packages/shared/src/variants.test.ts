@@ -224,6 +224,8 @@ export function programProductsFixture(): { card: ProgramCard; detail: ProgramDe
     volume: '50 мл',
     purpose: '',
     priceKgs,
+    oldPriceKgs: null,
+    discountPercent: null,
     badge: null,
     inStock: true,
     bestseller: false,

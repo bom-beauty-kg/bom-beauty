@@ -51,6 +51,16 @@ describe('POST /v1/leads/*', () => {
     expect(await ctx.prisma.lead.count({ where: { kind: 'wholesale' } })).toBe(1);
   });
 
+  it('stores which preparation of «Каталог для косметологов» a wholesale request asks about (D57)', async () => {
+    const res = await request<{ id: string }>(ctx.url('/v1/leads/wholesale'), {
+      method: 'POST',
+      json: { ...meta(), answers: { buyer: 'cosmo', product: '  Биоревитализант 2 мл ' } },
+    });
+    expect(res.status).toBe(201);
+    const row = await ctx.prisma.lead.findUniqueOrThrow({ where: { id: res.body.id } });
+    expect(row.answers).toEqual({ buyer: 'cosmo', product: 'Биоревитализант 2 мл' });
+  });
+
   it('validates answers', async () => {
     for (const answers of [
       { goal: 'Не ключ', skin: 'oily', exp: 'pro', age: '25' },

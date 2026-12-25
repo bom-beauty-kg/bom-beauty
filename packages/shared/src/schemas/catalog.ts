@@ -17,7 +17,12 @@ export const productCardSchema = z.object({
   category: z.object({ slug: z.string(), name: z.string() }),
   volume: z.string(),
   purpose: z.string(),
+  /** What the customer pays: the price after the discount when there is one (D56). */
   priceKgs: z.number().int(),
+  /** The full price, crossed out next to priceKgs; null without a discount. */
+  oldPriceKgs: z.number().int().nullable().default(null),
+  /** The percent on the «−15%» label (the product's own, otherwise its brand's); null without a discount. */
+  discountPercent: z.number().int().nullable().default(null),
   /** The one label the card shows: «Новинка» for new products, otherwise the product's own badge. */
   badge: z.string().nullable(),
   inStock: z.boolean(),

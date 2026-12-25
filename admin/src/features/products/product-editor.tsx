@@ -1,4 +1,14 @@
-import { BADGES, type AdminMedia, type AdminProduct, type AdminVideo, type ProductInput } from '@bom/shared';
+import {
+  BADGES,
+  DISCOUNT_PERCENT_MAX,
+  formatDiscount,
+  formatKgs,
+  priceOffer,
+  type AdminMedia,
+  type AdminProduct,
+  type AdminVideo,
+  type ProductInput,
+} from '@bom/shared';
 import { AlertDialog } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -26,6 +36,7 @@ import { VideoSlot } from '@/components/ui/media';
 import { copy } from '@/content/copy';
 import { env } from '@/env';
 import { errorText, fieldErrors } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { ProductPhotos } from './product-photos';
 import { RelatedPanel } from './product-related';
 
@@ -38,6 +49,7 @@ const EMPTY: ProductInput = {
   categoryId: '',
   volume: '',
   priceKgs: 0,
+  discountPercent: null,
   purpose: '',
   description: '',
   howToUse: '',
@@ -66,6 +78,7 @@ function toInput(product: AdminProduct): ProductInput {
     categoryId: product.categoryId,
     volume: product.volume,
     priceKgs: product.priceKgs,
+    discountPercent: product.discountPercent,
     purpose: product.purpose,
     description: product.description,
     howToUse: product.howToUse,
@@ -145,8 +158,14 @@ function ProductForm({
   const [savedBrand, setSavedBrand] = useState({
     name: product?.brandName ?? '',
     text: product?.brandDescription ?? '',
+    discountPercent: product?.brandDiscountPercent ?? 0,
   });
   const brandKey = form.brandName.trim().toLowerCase();
+  // The discount of the brand typed in the form (D56): it applies while the product has no percent of its own.
+  const brandDiscount =
+    brands.data?.find((brand) => brand.name.toLowerCase() === brandKey)?.discountPercent ??
+    (brandKey === savedBrand.name.toLowerCase() ? savedBrand.discountPercent : 0);
+  const offer = priceOffer(form.priceKgs, form.discountPercent, brandDiscount);
   const brandText =
     brandKey === savedBrand.name.toLowerCase()
       ? savedBrand.text
@@ -187,7 +206,11 @@ function ProductForm({
           setForm(next);
           setImages(result.images);
           setVideo(result.video);
-          setSavedBrand({ name: result.brandName, text: result.brandDescription });
+          setSavedBrand({
+            name: result.brandName,
+            text: result.brandDescription,
+            discountPercent: result.brandDiscountPercent,
+          });
           setSaved(true);
           setErrors({});
           // After the baseline update has rendered, so the unsaved-changes guard lets the redirect through.
@@ -324,6 +347,66 @@ function ProductForm({
                   className={inputClass}
                 />
               </Text>
+              <Text
+                label={copy.product.discount}
+                hint={
+                  brandDiscount > 0
+                    ? copy.product.discountBrandHint(form.brandName.trim(), brandDiscount)
+                    : copy.product.discountHint
+                }
+                error={errors.discountPercent}
+              >
+                <span className="relative block">
+                  <input
+                    value={form.discountPercent === null ? '' : String(form.discountPercent)}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                      set('discountPercent', digits ? Math.min(Number(digits), DISCOUNT_PERCENT_MAX) : null);
+                    }}
+                    inputMode="numeric"
+                    placeholder={brandDiscount > 0 ? String(brandDiscount) : '0'}
+                    className={cn(inputClass, 'pr-9')}
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[15px] text-muted">
+                    %
+                  </span>
+                </span>
+              </Text>
+              {/* What the customer sees: the price to pay, the full price crossed out and the label (D56). */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold">{copy.product.onSite}</span>
+                <div
+                  aria-live="polite"
+                  className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-control bg-bg px-3.5 py-2"
+                >
+                  {form.priceKgs > 0 ? (
+                    <>
+                      <span className="text-[15px] font-semibold whitespace-nowrap">
+                        {formatKgs(offer.priceKgs)}
+                      </span>
+                      {offer.oldPriceKgs !== null && offer.discountPercent !== null && (
+                        <>
+                          <s className="text-sm whitespace-nowrap text-muted">
+                            {formatKgs(offer.oldPriceKgs)}
+                          </s>
+                          <span className="rounded-full bg-red-soft px-2 py-0.5 text-xs font-semibold text-red">
+                            {formatDiscount(offer.discountPercent)}
+                          </span>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-[15px] text-muted">{copy.product.onSiteEmpty}</span>
+                  )}
+                </div>
+                <span className="text-[13px] leading-[1.4] text-muted">
+                  {offer.discountPercent === null
+                    ? copy.product.onSiteFull
+                    : form.discountPercent === null
+                      ? copy.product.onSiteBrand(offer.discountPercent)
+                      : copy.product.onSiteOwn(offer.discountPercent)}
+                </span>
+              </div>
             </div>
             <Text label={copy.product.purpose} error={errors.purpose}>
               <input

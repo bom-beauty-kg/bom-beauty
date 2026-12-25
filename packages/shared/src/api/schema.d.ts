@@ -1088,6 +1088,10 @@ export interface components {
             volume: string;
             purpose: string;
             priceKgs: number;
+            /** @default null */
+            oldPriceKgs: number | null;
+            /** @default null */
+            discountPercent: number | null;
             badge: string | null;
             inStock: boolean;
             bestseller: boolean;
@@ -1128,6 +1132,10 @@ export interface components {
             volume: string;
             purpose: string;
             priceKgs: number;
+            /** @default null */
+            oldPriceKgs: number | null;
+            /** @default null */
+            discountPercent: number | null;
             badge: string | null;
             inStock: boolean;
             bestseller: boolean;
@@ -1185,6 +1193,10 @@ export interface components {
                 volume: string;
                 purpose: string;
                 priceKgs: number;
+                /** @default null */
+                oldPriceKgs: number | null;
+                /** @default null */
+                discountPercent: number | null;
                 badge: string | null;
                 inStock: boolean;
                 bestseller: boolean;
@@ -1334,6 +1346,10 @@ export interface components {
                     volume: string;
                     purpose: string;
                     priceKgs: number;
+                    /** @default null */
+                    oldPriceKgs: number | null;
+                    /** @default null */
+                    discountPercent: number | null;
                     badge: string | null;
                     inStock: boolean;
                     bestseller: boolean;
@@ -1402,6 +1418,10 @@ export interface components {
                 volume: string;
                 purpose: string;
                 priceKgs: number;
+                /** @default null */
+                oldPriceKgs: number | null;
+                /** @default null */
+                discountPercent: number | null;
                 badge: string | null;
                 inStock: boolean;
                 bestseller: boolean;
@@ -1475,6 +1495,8 @@ export interface components {
             slug: string;
             name: string;
             description: string;
+            /** @default 0 */
+            discountPercent: number;
             count: number;
         };
         SitemapDto_Output: {
@@ -1540,6 +1562,10 @@ export interface components {
                     volume: string;
                     purpose: string;
                     priceKgs: number;
+                    /** @default null */
+                    oldPriceKgs: number | null;
+                    /** @default null */
+                    discountPercent: number | null;
                     badge: string | null;
                     inStock: boolean;
                     bestseller: boolean;
@@ -1739,6 +1765,7 @@ export interface components {
                 buyer?: "cosmo" | "clinic" | "salon" | "shop";
                 /** @enum {string} */
                 country?: "kg" | "kz" | "uz" | "ru";
+                product?: string;
             };
         };
         OrderListDto_Output: {
@@ -1986,6 +2013,7 @@ export interface components {
         };
         BrandInputDto: {
             name: string;
+            discountPercent?: number;
         };
         ProductBulkDto: {
             ids: string[];
@@ -2010,6 +2038,10 @@ export interface components {
             };
             volume: string;
             priceKgs: number;
+            /** @default null */
+            oldPriceKgs: number | null;
+            /** @default null */
+            discountPercent: number | null;
             badge: string | null;
             inStock: boolean;
             published: boolean;
@@ -2036,6 +2068,8 @@ export interface components {
             categoryId: string;
             volume: string;
             priceKgs: number;
+            /** @default null */
+            discountPercent: number | null;
             purpose: string;
             description: string;
             howToUse: string;
@@ -2069,6 +2103,10 @@ export interface components {
             categoryId: string;
             volume: string;
             priceKgs: number;
+            /** @default null */
+            discountPercent: number | null;
+            /** @default 0 */
+            brandDiscountPercent: number;
             purpose: string;
             description: string;
             howToUse: string;

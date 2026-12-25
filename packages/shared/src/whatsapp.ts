@@ -214,11 +214,20 @@ export function buildOrderQuestionMessage(order: { number: number }): string {
   return `Здравствуйте! У меня вопрос по заказу №${order.number} на сайте.`;
 }
 
+/**
+ * The wholesale price request. `product` is the card of «Каталог для косметологов» the visitor asked about (D57): the
+ * request then names it instead of the whole price list.
+ */
 export function buildWholesaleMessage(choice: {
   buyer?: WholesaleBuyer;
   country?: WholesaleCountry;
+  product?: string;
 }): string {
-  const lines = ['Здравствуйте, Нурайым! Хочу получить оптовый прайс и консультацию.'];
+  const lines = [
+    choice.product
+      ? `Здравствуйте, Нурайым! Интересует препарат «${choice.product}». Подскажите, пожалуйста, цену и условия.`
+      : 'Здравствуйте, Нурайым! Хочу получить оптовый прайс и консультацию.',
+  ];
   const buyer = choice.buyer ? WHOLESALE_BUYER_LABELS[choice.buyer].phrase : undefined;
   const destination = choice.country ? WHOLESALE_COUNTRY_LABELS[choice.country].destination : undefined;
   if (buyer) lines.push('', `${buyer}${destination ? `, доставка в ${destination}` : ''}.`);

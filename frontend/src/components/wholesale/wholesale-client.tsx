@@ -28,7 +28,8 @@ import { primaryButton } from '../ui';
 type Delivery = ContentValue<'wholesale'>['delivery'];
 
 interface WholesaleContext {
-  openPriceRequest: () => void;
+  /** Opens the price request; with a name it asks about that card of «Каталог для косметологов» (D57). */
+  openPriceRequest: (product?: string) => void;
   whatsapp: string;
 }
 
@@ -58,6 +59,7 @@ export function WholesaleProvider({
   const [step, setStep] = useState<'form' | 'done'>('form');
   const [buyer, setBuyer] = useState<WholesaleBuyer | undefined>();
   const [country, setCountry] = useState<WholesaleCountry | undefined>();
+  const [product, setProduct] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState({ message: '', time: '' });
   const token = useRef<string | undefined>(undefined);
@@ -77,12 +79,16 @@ export function WholesaleProvider({
 
   const send = () => {
     if (sending) return;
-    const message = buildWholesaleMessage({ buyer, country });
+    const message = buildWholesaleMessage({ buyer, country, ...(product ? { product } : {}) });
     openExternal(waLink(whatsapp, message));
     const website = getValues('website');
     submit('/leads/wholesale', {
       ...submissionMeta(message),
-      answers: { ...(buyer ? { buyer } : {}), ...(country ? { country } : {}) },
+      answers: {
+        ...(buyer ? { buyer } : {}),
+        ...(country ? { country } : {}),
+        ...(product ? { product } : {}),
+      },
       ...(website ? { website } : {}),
       ...(token.current ? { turnstileToken: token.current } : {}),
     });
@@ -95,21 +101,24 @@ export function WholesaleProvider({
   };
 
   const close = () => setOpen(false);
+  const title = product ? copy.wholesaleSheet.productTitle : copy.wholesaleSheet.title;
 
   return (
     <Context
       value={{
         whatsapp,
-        openPriceRequest: () => {
+        openPriceRequest: (name) => {
           window.clearTimeout(timer.current);
           setSending(false);
+          setProduct(name);
           setStep('form');
           setOpen(true);
+          if (name) track('wholesale_product_price', { place: 'wholesale' });
         },
       }}
     >
       {children}
-      <Sheet open={open} onClose={close} label={copy.wholesaleSheet.title}>
+      <Sheet open={open} onClose={close} label={title}>
         {step === 'form' ? (
           <form
             noValidate
@@ -120,10 +129,16 @@ export function WholesaleProvider({
             }}
           >
             <SheetHandle />
-            <SheetHeader title={copy.wholesaleSheet.title} onClose={close} />
+            <SheetHeader title={title} onClose={close} />
             <p className="mt-0.5 text-[15px] leading-normal text-pretty text-muted">
-              {copy.wholesaleSheet.lead}
+              {product ? copy.wholesaleSheet.productLead : copy.wholesaleSheet.lead}
             </p>
+            {product && (
+              <div className="mt-4 flex flex-col gap-0.5 rounded-2xl bg-surface-2 px-4 py-3">
+                <span className="text-[13px] text-muted">{copy.wholesaleSheet.productLabel}</span>
+                <span className="text-base leading-[1.3] font-semibold">{product}</span>
+              </div>
+            )}
             <fieldset className="mt-[22px] flex flex-col gap-2.5">
               <legend className="mb-2.5 text-sm font-semibold">{copy.wholesaleSheet.who}</legend>
               <div className="flex flex-wrap gap-2">
@@ -171,7 +186,13 @@ export function WholesaleProvider({
             )}
             <SubmitButton
               sending={sending}
-              label={sending ? copy.wholesaleSheet.submitting : copy.wholesaleSheet.submit}
+              label={
+                sending
+                  ? copy.wholesaleSheet.submitting
+                  : product
+                    ? copy.wholesaleSheet.productSubmit
+                    : copy.wholesaleSheet.submit
+              }
             />
             <p className="mt-3.5 text-center text-sm leading-normal text-balance text-muted">
               {copy.order.whatsappHint}
@@ -248,6 +269,37 @@ export function PriceRequestButton({ className, children }: { className?: string
       onClick={(event) => {
         event.preventDefault();
         openPriceRequest();
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * «Узнать цену» on a card of «Каталог для косметологов» (D57): the price request with the preparation's name in it. A
+ * plain WhatsApp link with the same message before hydration.
+ */
+export function ProductPriceButton({
+  name,
+  className,
+  children,
+}: {
+  name: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { openPriceRequest, whatsapp } = useWholesale();
+  return (
+    <a
+      href={waLink(whatsapp, buildWholesaleMessage({ product: name }))}
+      target="_blank"
+      rel="noopener noreferrer"
+      role="button"
+      className={className}
+      onClick={(event) => {
+        event.preventDefault();
+        openPriceRequest(name);
       }}
     >
       {children}

@@ -16,6 +16,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { TurnstileService } from '../common/turnstile.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { productOffer, productPriceSelect } from '../catalog/catalog.selects';
 import { offeredVariants } from '../catalog/program-variants';
 
 interface RequestMeta {
@@ -72,7 +73,7 @@ export class OrdersService {
     const [products, programs] = await Promise.all([
       this.prisma.product.findMany({
         where: { slug: { in: slugsOf('product') }, published: true },
-        select: { id: true, slug: true, name: true, priceKgs: true },
+        select: { id: true, slug: true, name: true, ...productPriceSelect },
       }),
       this.prisma.program.findMany({
         where: { slug: { in: slugsOf('program') }, published: true },
@@ -104,7 +105,8 @@ export class OrdersService {
       const product = line.type === 'product' ? products.find((p) => p.slug === line.slug) : undefined;
       const program = line.type === 'program' ? programs.find((p) => p.slug === line.slug) : undefined;
       const found = product
-        ? { productId: product.id, title: product.name, priceKgs: product.priceKgs }
+        ? // The price after the product's or its brand's discount, as the site shows it (D56).
+          { productId: product.id, title: product.name, priceKgs: productOffer(product).priceKgs }
         : program
           ? programLine(program, line.variant)
           : null;

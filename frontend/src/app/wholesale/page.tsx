@@ -12,6 +12,7 @@ import {
 } from '@/components/icons';
 import { JsonLd } from '@/components/json-ld';
 import { AccentTitle, BackLink, card, SectionTitle } from '@/components/ui';
+import { ProCatalog } from '@/components/wholesale/pro-catalog';
 import {
   CallButton,
   CatalogButton,
@@ -246,6 +247,8 @@ export default async function WholesalePage() {
           </ul>
         )}
       </section>
+
+      <ProCatalog data={data.proCatalog} images={refs.images} className={cn(wrap, 'px-4 pt-14 lg:pt-20')} />
 
       {data.benefits.length > 0 && (
         <section className={cn(wrap, 'flex flex-col gap-3.5 px-4 pt-14 lg:pt-20')}>

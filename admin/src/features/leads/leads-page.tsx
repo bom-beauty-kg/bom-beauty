@@ -38,7 +38,10 @@ function answersText(lead: LeadRow, quiz: QuizConfig): string[] {
   if (lead.kind === 'quiz') return quizLeadAnswers(lead.answers, quiz);
   const buyer = lead.answers.buyer as WholesaleBuyer | undefined;
   const country = lead.answers.country as WholesaleCountry | undefined;
+  // The card of «Каталог для косметологов» the visitor asked about (D57).
+  const product = typeof lead.answers.product === 'string' ? lead.answers.product : '';
   return [
+    ...(product ? [copy.leads.product(product)] : []),
     ...(buyer && WHOLESALE_BUYER_LABELS[buyer] ? [WHOLESALE_BUYER_LABELS[buyer].label] : []),
     ...(country && WHOLESALE_COUNTRY_LABELS[country] ? [WHOLESALE_COUNTRY_LABELS[country].label] : []),
   ];

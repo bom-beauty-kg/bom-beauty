@@ -3905,6 +3905,32 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "oldPriceKgs": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discountPercent": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "badge": {
             "anyOf": [
               {
@@ -4073,6 +4099,8 @@
           "volume",
           "purpose",
           "priceKgs",
+          "oldPriceKgs",
+          "discountPercent",
           "badge",
           "inStock",
           "bestseller",
@@ -4129,6 +4157,32 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "oldPriceKgs": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discountPercent": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "badge": {
             "anyOf": [
@@ -4424,6 +4478,32 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "oldPriceKgs": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "discountPercent": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "badge": {
                   "type": [
                     "string",
@@ -4588,6 +4668,8 @@
                 "volume",
                 "purpose",
                 "priceKgs",
+                "oldPriceKgs",
+                "discountPercent",
                 "badge",
                 "inStock",
                 "bestseller",
@@ -4637,6 +4719,8 @@
           "volume",
           "purpose",
           "priceKgs",
+          "oldPriceKgs",
+          "discountPercent",
           "badge",
           "inStock",
           "bestseller",
@@ -5259,6 +5343,32 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "oldPriceKgs": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "discountPercent": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "badge": {
                         "type": [
                           "string",
@@ -5423,6 +5533,8 @@
                       "volume",
                       "purpose",
                       "priceKgs",
+                      "oldPriceKgs",
+                      "discountPercent",
                       "badge",
                       "inStock",
                       "bestseller",
@@ -5673,6 +5785,32 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "oldPriceKgs": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "discountPercent": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "badge": {
                   "type": [
                     "string",
@@ -5837,6 +5975,8 @@
                 "volume",
                 "purpose",
                 "priceKgs",
+                "oldPriceKgs",
+                "discountPercent",
                 "badge",
                 "inStock",
                 "bestseller",
@@ -6100,6 +6240,12 @@
           "description": {
             "type": "string"
           },
+          "discountPercent": {
+            "type": "integer",
+            "default": 0,
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "count": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -6111,6 +6257,7 @@
           "slug",
           "name",
           "description",
+          "discountPercent",
           "count"
         ],
         "additionalProperties": false
@@ -6406,6 +6553,32 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "oldPriceKgs": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "discountPercent": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "badge": {
                       "type": [
                         "string",
@@ -6570,6 +6743,8 @@
                     "volume",
                     "purpose",
                     "priceKgs",
+                    "oldPriceKgs",
+                    "discountPercent",
                     "badge",
                     "inStock",
                     "bestseller",
@@ -7371,6 +7546,11 @@
                   "uz",
                   "ru"
                 ]
+              },
+              "product": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
               }
             }
           }
@@ -8661,6 +8841,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "discountPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
           }
         },
         "required": [
@@ -8759,6 +8944,32 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "oldPriceKgs": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discountPercent": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "badge": {
             "anyOf": [
               {
@@ -8842,6 +9053,8 @@
           "category",
           "volume",
           "priceKgs",
+          "oldPriceKgs",
+          "discountPercent",
           "badge",
           "inStock",
           "published",
@@ -8914,6 +9127,19 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 10000000
+          },
+          "discountPercent": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "purpose": {
             "type": "string",
@@ -9087,6 +9313,25 @@
           },
           "priceKgs": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "discountPercent": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brandDiscountPercent": {
+            "type": "integer",
+            "default": 0,
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
@@ -9421,6 +9666,8 @@
           "categoryId",
           "volume",
           "priceKgs",
+          "discountPercent",
+          "brandDiscountPercent",
           "purpose",
           "description",
           "howToUse",

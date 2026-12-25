@@ -77,6 +77,7 @@ describe('admin: catalog, content, settings, users', () => {
     slug: '',
     brandName: 'Новый Бренд',
     brandDescription: null,
+    discountPercent: null,
     videoId: null,
     categoryId,
     volume: '150 мл',
@@ -488,6 +489,210 @@ describe('admin: catalog, content, settings, users', () => {
     expect(cleared.status).toBe(200);
     const firstPage = await request<ProductDetail>(ctx.url(`/v1/catalog/products/${first.body.slug}`));
     expect(firstPage.body.brandDescription).toBe('');
+  });
+
+  it('puts a discount on a product or a whole brand: the site, programs and orders use the new price (D56)', async () => {
+    const card = async (slug: string) => {
+      const page = await request<ProductDetail>(ctx.url(`/v1/catalog/products/${slug}`));
+      const { priceKgs, oldPriceKgs, discountPercent } = page.body;
+      return { priceKgs, oldPriceKgs, discountPercent };
+    };
+
+    // The product's own percent: the new price is rounded down to 10 сом, the full one is kept beside it.
+    const cream = await request<AdminProduct>(api('/products'), {
+      method: 'POST',
+      headers: manager.write,
+      json: product({
+        name: 'Скидочный крем',
+        brandName: 'Бренд Скидок',
+        priceKgs: 5900,
+        discountPercent: 15,
+      }),
+    });
+    expect(cream.status).toBe(201);
+    expect(cream.body).toMatchObject({ priceKgs: 5900, discountPercent: 15, brandDiscountPercent: 0 });
+    expect(await card(cream.body.slug)).toEqual({ priceKgs: 5010, oldPriceKgs: 5900, discountPercent: 15 });
+
+    const toner = await request<AdminProduct>(api('/products'), {
+      method: 'POST',
+      headers: manager.write,
+      json: product({ name: 'Скидочный тонер', brandName: 'Бренд Скидок', priceKgs: 2000 }),
+    });
+    expect(await card(toner.body.slug)).toEqual({ priceKgs: 2000, oldPriceKgs: null, discountPercent: null });
+
+    // The brand's percent reaches the products without their own; the product's own wins.
+    const brands = await request<{ id: string; name: string; discountPercent: number }[]>(
+      api(`/brands?q=${encodeURIComponent('Бренд Скидок')}`),
+      { headers: manager.read },
+    );
+    const brand = brands.body.find((item) => item.name === 'Бренд Скидок');
+    expect(brand?.discountPercent).toBe(0);
+    const tooBig = await request<ErrorResponse>(api(`/brands/${brand?.id}`), {
+      method: 'PUT',
+      headers: manager.write,
+      json: { name: 'Бренд Скидок', discountPercent: 95 },
+    });
+    expect(tooBig.status).toBe(400);
+    expect(tooBig.body.error.fields).toEqual({ discountPercent: 'discount.too_big' });
+    const sale = await request<{ discountPercent: number }>(api(`/brands/${brand?.id}`), {
+      method: 'PUT',
+      headers: manager.write,
+      json: { name: 'Бренд Скидок', discountPercent: 20 },
+    });
+    expect(sale.status).toBe(200);
+    expect(sale.body.discountPercent).toBe(20);
+    expect(await card(toner.body.slug)).toEqual({ priceKgs: 1600, oldPriceKgs: 2000, discountPercent: 20 });
+    expect(await card(cream.body.slug)).toEqual({ priceKgs: 5010, oldPriceKgs: 5900, discountPercent: 15 });
+
+    // The admin list shows what the customer pays; the editor keeps the full price.
+    const rows = await request<AdminProductRow[]>(api(`/products?q=${encodeURIComponent('Скидочный')}`), {
+      headers: manager.read,
+    });
+    expect(
+      rows.body
+        .map((row) => [row.name, row.priceKgs, row.oldPriceKgs, row.discountPercent])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ru')),
+    ).toEqual([
+      ['Скидочный крем', 5010, 5900, 15],
+      ['Скидочный тонер', 1600, 2000, 20],
+    ]);
+    const editor = await request<AdminProduct>(api(`/products/${toner.body.id}`), { headers: manager.read });
+    expect(editor.body).toMatchObject({ priceKgs: 2000, discountPercent: null, brandDiscountPercent: 20 });
+
+    // A rename that sends no percent keeps the brand's discount.
+    const renamed = await request<{ discountPercent: number }>(api(`/brands/${brand?.id}`), {
+      method: 'PUT',
+      headers: manager.write,
+      json: { name: 'Бренд Скидок KR' },
+    });
+    expect(renamed.body.discountPercent).toBe(20);
+
+    // An order is charged the discounted price, whatever the browser sends.
+    const ordered = await request<{ id: string }>(ctx.url('/v1/orders'), {
+      method: 'POST',
+      json: {
+        clientRef: randomUUID(),
+        items: [
+          { type: 'product', slug: cream.body.slug, qty: 2 },
+          { type: 'product', slug: toner.body.slug, qty: 1 },
+        ],
+        name: 'Айгерим',
+        phone: '0555 12 34 56',
+        address: 'Бишкек, ул. Токтогула 1',
+        message: 'Здравствуйте!',
+        pageUrl: 'http://localhost:3100/catalog',
+      },
+    });
+    expect(ordered.status).toBe(201);
+    const stored = await ctx.prisma.order.findUniqueOrThrow({
+      where: { id: ordered.body.id },
+      include: { lines: { orderBy: { position: 'asc' } } },
+    });
+    expect(stored.lines.map((line) => [line.unitPriceKgs, line.totalKgs])).toEqual([
+      [5010, 10020],
+      [1600, 1600],
+    ]);
+    expect(stored.totalKgs).toBe(11620);
+
+    // 0 on the product keeps it at full price while its brand is on sale.
+    const full = await request<AdminProduct>(api(`/products/${toner.body.id}`), {
+      method: 'PUT',
+      headers: manager.write,
+      json: product({
+        name: 'Скидочный тонер',
+        brandName: 'Бренд Скидок KR',
+        priceKgs: 2000,
+        discountPercent: 0,
+      }),
+    });
+    expect(full.status).toBe(200);
+    expect(await card(toner.body.slug)).toEqual({ priceKgs: 2000, oldPriceKgs: null, discountPercent: null });
+    const invalid = await request<ErrorResponse>(api(`/products/${toner.body.id}`), {
+      method: 'PUT',
+      headers: manager.write,
+      json: product({ name: 'Скидочный тонер', brandName: 'Бренд Скидок KR', discountPercent: 12.5 }),
+    });
+    expect(invalid.body.error.fields).toEqual({ discountPercent: 'discount.invalid' });
+
+    // A program's «По отдельности» follows the discounted prices of its products.
+    const before = await request<ProgramDetail>(ctx.url('/v1/catalog/programs/acne'));
+    const serum = before.body.items.find((item) => item.slug === 'dr-sgn-cica-serum');
+    expect(serum?.priceKgs).toBe(1900);
+    await ctx.prisma.product.update({ where: { slug: 'dr-sgn-cica-serum' }, data: { discountPercent: 20 } });
+    const after = await request<ProgramDetail>(ctx.url('/v1/catalog/programs/acne'));
+    expect(after.body.sumKgs).toBe(before.body.sumKgs - 380);
+    expect(after.body.items.find((item) => item.slug === 'dr-sgn-cica-serum')).toMatchObject({
+      priceKgs: 1520,
+      oldPriceKgs: 1900,
+      discountPercent: 20,
+    });
+    const cards = await request<ProgramCard[]>(ctx.url('/v1/catalog/programs'));
+    expect(cards.body.find((program) => program.slug === 'acne')?.variants.at(-1)?.sumKgs).toBe(
+      after.body.variants.at(-1)?.sumKgs,
+    );
+    await ctx.prisma.product.update({
+      where: { slug: 'dr-sgn-cica-serum' },
+      data: { discountPercent: null },
+    });
+  });
+
+  it('saves «Каталог для косметологов» on the wholesale page with its photos (D57)', async () => {
+    const photo = await ctx.prisma.media.create({
+      data: {
+        bucket: 'public',
+        kind: 'image',
+        status: 'ready',
+        width: 800,
+        height: 800,
+        variants: { widths: [320] },
+        key: 'pro-photo',
+      },
+    });
+    const current = await request<AdminContent>(api('/content/wholesale'), { headers: manager.read });
+    // Saved before the catalog existed: it starts empty, with the default heading.
+    expect(current.body.data.proCatalog).toMatchObject({ title: 'Каталог для *косметологов*', items: [] });
+    const item = {
+      id: randomUUID(),
+      name: 'Биоревитализант 2 мл',
+      group: 'Биоревитализанты',
+      brand: 'Тестовый производитель',
+      volume: '2 мл × 1 шприц',
+      description: 'Описание для специалистов',
+      imageMediaId: photo.id,
+    };
+    const nameless = await request<ErrorResponse>(api('/content/wholesale'), {
+      method: 'PUT',
+      headers: manager.write,
+      json: {
+        data: {
+          ...current.body.data,
+          proCatalog: { title: 'Каталог', lead: '', items: [{ ...item, name: ' ' }] },
+        },
+      },
+    });
+    expect(nameless.status).toBe(400);
+    expect(nameless.body.error.fields).toEqual({ 'data.proCatalog.items.0.name': 'pro.name.required' });
+    const saved = await request<AdminContent>(api('/content/wholesale'), {
+      method: 'PUT',
+      headers: manager.write,
+      json: {
+        data: { ...current.body.data, proCatalog: { title: 'Каталог', lead: 'Для кабинета', items: [item] } },
+      },
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.body.media.map((media) => media.id)).toContain(photo.id);
+    const site = await request<{
+      data: { proCatalog: { title: string; items: { name: string; imageMediaId: string }[] } };
+      refs: { images: Record<string, unknown> };
+    }>(ctx.url('/v1/content/wholesale'));
+    expect(site.body.data.proCatalog.items).toEqual([item]);
+    expect(site.body.refs.images[photo.id]).toBeDefined();
+    // Put the page back for the tests that follow.
+    await request(api('/content/wholesale'), {
+      method: 'PUT',
+      headers: manager.write,
+      json: { data: current.body.data },
+    });
   });
 
   it('plays a product video: saved from the editor, on the catalog card once ready, kept while in use', async () => {

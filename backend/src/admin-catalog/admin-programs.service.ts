@@ -22,6 +22,7 @@ import {
 import type { Env } from '../config/env';
 import { ENV } from '../config/env.module';
 import type { Prisma } from '../generated/prisma/client';
+import { productOffer } from '../catalog/catalog.selects';
 import { offeredVariants } from '../catalog/program-variants';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -37,7 +38,8 @@ const itemProductSelect = {
   shortName: true,
   volume: true,
   priceKgs: true,
-  brand: { select: { name: true } },
+  discountPercent: true,
+  brand: { select: { name: true, discountPercent: true } },
   images: { orderBy: { order: 'asc' }, take: 1, select: { media: { select: imageMediaSelect } } },
 } satisfies Prisma.ProductSelect;
 
@@ -165,7 +167,8 @@ export class AdminProgramsService {
           shortName: product.shortName ?? product.name,
           brand: product.brand.name,
           volume: product.volume,
-          priceKgs: product.priceKgs,
+          // After the discount, like the site's «По отдельности» (D56).
+          priceKgs: productOffer(product).priceKgs,
           image: toImageRef(product.images[0]?.media, product.name),
         }));
     const items = itemsOf('standard');

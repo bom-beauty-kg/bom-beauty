@@ -9,16 +9,19 @@ import {
 import { useContent } from '@/api/content';
 import { useProducts } from '@/api/catalog';
 import { CopyLinkButton } from '@/components/copy-link';
-import { inputClass, Spinner } from '@/components/ui';
+import { inputClass, Segmented, Spinner } from '@/components/ui';
 import { EditorHeader, FieldError, Panel, textareaClass } from '@/components/ui/editor';
 import { ImageSlot, PdfSlot, VideoSlot } from '@/components/ui/media';
 import { copy } from '@/content/copy';
 import { env } from '@/env';
 import { useContentEditor } from '@/features/content/use-content-editor';
 import { Text } from '@/features/products/product-editor';
+import { ProCatalogEditor } from '@/features/wholesale/pro-catalog-editor';
 import { cn } from '@/lib/utils';
 
 type Wholesale = ContentValue<'wholesale'>;
+/** The page's own blocks, or «Каталог для косметологов» (D57): two views of one content block with one «Сохранить». */
+type Tab = 'page' | 'pro';
 
 /** Страница «Оптовикам» (design: isWholesale). */
 export function WholesalePage() {
@@ -38,6 +41,7 @@ function WholesaleForm({ content }: { content: AdminContent }) {
   const { form, update, submit, errors, saved, dirty, saving } = useContentEditor('wholesale', content);
   const [known, setKnown] = useState<AdminMedia[]>(content.media);
   const [videos, setVideos] = useState<AdminVideo[]>(content.videos);
+  const [tab, setTab] = useState<Tab>('page');
   const remember = (item: AdminMedia) => setKnown((list) => [...list.filter((m) => m.id !== item.id), item]);
   const media = (id: string | null) => (id ? (known.find((m) => m.id === id) ?? null) : null);
   const video = form.videoId ? (videos.find((v) => v.id === form.videoId) ?? null) : null;
@@ -71,7 +75,32 @@ function WholesaleForm({ content }: { content: AdminContent }) {
       />
       <p className="mt-1 text-[15px] text-muted">{copy.wholesale.lead}</p>
 
-      <div className="mt-[26px] flex flex-wrap items-start gap-4">
+      <div className="mt-5 flex">
+        <Segmented
+          label={copy.wholesale.title}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { key: 'page', label: copy.wholesale.tabs.page },
+            { key: 'pro', label: copy.wholesale.tabs.pro, count: form.proCatalog.items.length },
+          ]}
+        />
+      </div>
+
+      {tab === 'pro' && (
+        <ProCatalogEditor
+          value={form.proCatalog}
+          onChange={(proCatalog) => update({ proCatalog })}
+          media={media}
+          onUploaded={remember}
+          errors={errors}
+          dirty={dirty}
+          saving={saving}
+          onSave={submit}
+        />
+      )}
+
+      <div className={cn('mt-5 flex flex-wrap items-start gap-4', tab !== 'page' && 'hidden')}>
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <Panel title={copy.wholesale.contacts}>
             <div className="grid gap-3.5 sm:grid-cols-2">

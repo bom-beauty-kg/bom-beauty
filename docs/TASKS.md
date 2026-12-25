@@ -329,3 +329,23 @@ UTM tag is fiddly on a phone.
 - [x] Admin copy-link buttons: product and program rows and editors, «Оптовикам», «Ссылка на каталог», «Ссылка на
       программы», «Ссылка на сайт» in the sidebar and the phone top bar; toast on copy, a warning for hidden pages (D55)
 - [x] `OWNER-GUIDE.md`: where the buttons are
+
+## M18 Discounts and the catalog for cosmetologists (2026-12-25)
+
+Owner requests: a discount on a single product and on a whole brand, shown with a label, the old price and the new one;
+and a separate catalog of preparations for the cabinet, with descriptions, inside «Оптовикам».
+
+- [x] Shared `priceOffer` (product percent over brand percent, 0 = full price, rounded down to 10 сом) with tests;
+      migration `discounts` (additive: `products.discount_percent`, `brands.discount_percent`, range checks)
+- [x] API: product cards carry `priceKgs` (to pay), `oldPriceKgs`, `discountPercent`; orders and programs'
+      «По отдельности» use the discounted prices; `PUT /admin/brands/:id` takes `discountPercent` (D56)
+- [x] Site: «−15%» label on the photo, new price with the old one crossed out on cards, rails and the product page
+- [x] Admin: «Скидка» with a live «Цена на сайте» in the product editor, «Скидка на бренд» in the brand settings, the
+      percent on brand chips and product rows, quick filter «Со скидкой»
+- [x] «Каталог для косметологов» (D57): `proCatalog` in the wholesale content block, the section on `/wholesale` with
+      section chips, folding descriptions and «Узнать цену» (price request with the preparation's name,
+      `answers.product` on the lead), the admin tab with grouped cards, order arrows and «Ссылка на каталог»
+- [x] Tests: shared (discounts, sections, WhatsApp text, stored content), backend (prices on the site, in the admin and
+      in orders; brand discount; catalog content and photos; lead with a preparation)
+- [x] `OWNER-GUIDE.md`, `HANDOFF.md`: how to set a discount and fill the catalog
+- [ ] Owner: add the real preparations (names, descriptions, photos) in «Оптовикам → Каталог для косметологов»
