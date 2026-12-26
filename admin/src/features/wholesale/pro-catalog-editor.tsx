@@ -5,6 +5,7 @@ import {
   orderProCatalog,
   PRO_CATALOG_MAX,
   type AdminMedia,
+  type AdminProductRow,
   type ContentValue,
   type ProCatalogItem,
 } from '@bom/shared';
@@ -16,6 +17,7 @@ import { FieldError, Panel, textareaClass } from '@/components/ui/editor';
 import { ImageSlot, MediaPreview } from '@/components/ui/media';
 import { copy } from '@/content/copy';
 import { Text } from '@/features/products/product-editor';
+import { ProProductPicker } from '@/features/wholesale/pro-product-picker';
 import { cn } from '@/lib/utils';
 
 type ProCatalog = ContentValue<'wholesale'>['proCatalog'];
@@ -35,11 +37,13 @@ const blank = (group: string): ProCatalogItem => ({
 /**
  * «Каталог для косметологов» of the wholesale page (owner request 2026-12-25, D57; not in the design): the section's
  * heading and its cards. The list is grouped into sections exactly as the site shows it, and the arrows move a card
- * inside its section or a whole section up and down. Changes go to the site with the page's «Сохранить».
+ * inside its section or a whole section up and down. A card is typed by hand or copied from a shop product
+ * («Выбрать из товаров»). Changes go to the site with the page's «Сохранить».
  */
 export function ProCatalogEditor({
   value,
   onChange,
+  products,
   media,
   onUploaded,
   errors,
@@ -49,6 +53,8 @@ export function ProCatalogEditor({
 }: {
   value: ProCatalog;
   onChange: (next: ProCatalog) => void;
+  /** The shop's products, for «Выбрать из товаров». */
+  products: AdminProductRow[] | undefined;
   media: (id: string | null) => AdminMedia | null;
   onUploaded: (media: AdminMedia) => void;
   errors: Record<string, string>;
@@ -58,6 +64,7 @@ export function ProCatalogEditor({
 }) {
   // The card in the form; `isNew` until «Готово» adds it to the list.
   const [editing, setEditing] = useState<{ item: ProCatalogItem; isNew: boolean } | null>(null);
+  const [picking, setPicking] = useState(false);
   const groups = groupProCatalog(value.items);
   const groupNames = groups.map((group) => group.name).filter(Boolean);
   const full = value.items.length >= PRO_CATALOG_MAX;
@@ -74,6 +81,14 @@ export function ProCatalogEditor({
   };
 
   const add = (group = '') => setEditing({ item: blank(group), isNew: true });
+  // New cards go to the section the list ends with, typed or copied.
+  const lastGroup = groups.at(-1)?.name ?? '';
+  const pickButton = (
+    <Button variant="outline" onClick={() => setPicking(true)} disabled={full}>
+      <BoxIcon />
+      {copy.pro.fromProducts}
+    </Button>
+  );
 
   return (
     <div className="mt-5 flex max-w-[860px] flex-col gap-4">
@@ -108,10 +123,13 @@ export function ProCatalogEditor({
           <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-(--color-dashed) px-5 py-9 text-center">
             <span className="text-[15px] font-semibold">{copy.pro.empty}</span>
             <span className="max-w-[420px] text-sm leading-normal text-muted">{copy.pro.emptyHint}</span>
-            <Button onClick={() => add()} className="mt-1">
-              <PlusIcon />
-              {copy.pro.add}
-            </Button>
+            <div className="mt-1 flex flex-wrap justify-center gap-2">
+              <Button onClick={() => add()}>
+                <PlusIcon />
+                {copy.pro.add}
+              </Button>
+              {pickButton}
+            </div>
           </div>
         ) : (
           <>
@@ -203,11 +221,12 @@ export function ProCatalogEditor({
                 </section>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Button onClick={() => add(groups.at(-1)?.name ?? '')} disabled={full}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+              <Button onClick={() => add(lastGroup)} disabled={full}>
                 <PlusIcon />
                 {copy.pro.add}
               </Button>
+              {pickButton}
               {full && <span className="text-sm text-muted">{copy.pro.full(PRO_CATALOG_MAX)}</span>}
             </div>
           </>
@@ -257,6 +276,23 @@ export function ProCatalogEditor({
                 }}
               />
             )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <Dialog.Root open={picking} onOpenChange={setPicking}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-[rgba(20,20,43,.4)]" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-[70] flex h-[min(680px,calc(100dvh-32px))] w-[calc(100%-32px)] max-w-[560px] -translate-1/2 flex-col overflow-hidden rounded-card bg-surface shadow-xl">
+            <ProProductPicker
+              products={products}
+              items={value.items}
+              group={lastGroup}
+              onAdd={(item, photo) => {
+                if (photo) onUploaded(photo);
+                setItems([...value.items, item]);
+              }}
+            />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -474,6 +510,26 @@ function ArrowIcon({ up = false }: { up?: boolean }) {
       className={cn(up && 'rotate-180')}
     >
       <path d="M12 5v14M6 13l6 6 6-6" />
+    </svg>
+  );
+}
+
+/** A box: the shop's products. */
+function BoxIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Z" />
+      <path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
     </svg>
   );
 }

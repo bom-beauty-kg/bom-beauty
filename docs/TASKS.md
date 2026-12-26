@@ -348,4 +348,6 @@ and a separate catalog of preparations for the cabinet, with descriptions, insid
 - [x] Tests: shared (discounts, sections, WhatsApp text, stored content), backend (prices on the site, in the admin and
       in orders; brand discount; catalog content and photos; lead with a preparation)
 - [x] `OWNER-GUIDE.md`, `HANDOFF.md`: how to set a discount and fill the catalog
+- [x] «Выбрать из товаров» (2026-12-26, owner request): a card of the catalog for cosmetologists copied from a shop
+      product, then edited on its own; shared `proCatalogItemFromProduct` with tests
 - [ ] Owner: add the real preparations (names, descriptions, photos) in «Оптовикам → Каталог для косметологов»

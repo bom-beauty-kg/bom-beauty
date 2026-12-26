@@ -1,3 +1,5 @@
+import type { ProCatalogItem } from './schemas/content';
+
 // «Каталог для косметологов» on the wholesale page (D57): how the cards fall into sections. The site and the admin
 // list group them the same way, so the owner arranges exactly what the visitor sees.
 
@@ -57,4 +59,48 @@ export function moveProCatalogGroup<T extends { group: string }>(
   const [moved] = groups.splice(from, 1);
   if (moved) groups.splice(to, 0, moved);
   return groups.flatMap((group) => group.items);
+}
+
+/** What a card takes from a shop product (the admin's product detail has all of it). */
+export interface ProCatalogSource {
+  name: string;
+  brandName: string;
+  volume: string;
+  purpose: string;
+  description: string;
+  images: readonly { id: string }[];
+}
+
+/** Text of a product cut to what a card field holds, never in the middle of a word when a space is near. */
+function fit(value: string, max: number): string {
+  const text = value.trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return (space > max * 0.8 ? cut.slice(0, space) : cut).trimEnd();
+}
+
+/**
+ * A card filled from a shop product (owner request 2026-12-26): the same name, brand, volume, first photo and
+ * description, as a copy. The card and the product live apart after that, so the wholesale text can differ.
+ */
+export function proCatalogItemFromProduct(
+  product: ProCatalogSource,
+  card: { id: string; group: string },
+): ProCatalogItem {
+  return {
+    id: card.id,
+    name: fit(product.name, 120),
+    group: card.group.trim(),
+    brand: fit(product.brandName, 60),
+    volume: fit(product.volume, 60),
+    description: fit(product.description || product.purpose, 2000),
+    imageMediaId: product.images[0]?.id ?? null,
+  };
+}
+
+/** Whether the catalog already has a card with this name (cards are copies, so the name is all that links them). */
+export function proCatalogHasName(items: readonly { name: string }[], name: string): boolean {
+  const wanted = name.trim().toLowerCase();
+  return items.some((item) => item.name.trim().toLowerCase() === wanted);
 }
