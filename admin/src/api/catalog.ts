@@ -115,6 +115,20 @@ export function useProduct(id: string | null) {
   });
 }
 
+/**
+ * Loads one product when it is asked for, through the same cache as the product editor: «Выбрать из товаров» of the
+ * catalog for cosmetologists copies a card from it.
+ */
+export function useLoadProduct() {
+  const queryClient = useQueryClient();
+  return (id: string) =>
+    queryClient.fetchQuery({
+      queryKey: keys.products.detail(id),
+      queryFn: () => unwrap(api.GET('/v1/admin/products/{id}', { params: { path: { id } } })),
+      staleTime: 30_000,
+    });
+}
+
 export function useSaveProduct(id: string | null) {
   const queryClient = useQueryClient();
   return useMutation({

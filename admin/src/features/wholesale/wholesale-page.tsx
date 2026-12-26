@@ -91,6 +91,7 @@ function WholesaleForm({ content }: { content: AdminContent }) {
         <ProCatalogEditor
           value={form.proCatalog}
           onChange={(proCatalog) => update({ proCatalog })}
+          products={products.data}
           media={media}
           onUploaded={remember}
           errors={errors}
